@@ -1,0 +1,102 @@
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from '@/components/ui/toaster';
+import { ThemeProvider } from '@/contexts/ThemeContext';
+import { AuthProvider } from '@/contexts/AuthContext';
+import BookingConfirmation from './pages/BookingConfirmation';
+import ScrollToTop from "./components/ScrollToTop";
+import ProtectedRoute from '@/components/ProtectedRoute';
+
+
+// Pages
+import Index from '@/pages/Index';
+import Courses from '@/pages/Courses';
+import AboutUs from '@/pages/AboutUs';
+import Services from '@/pages/Services';
+import Blog from '@/pages/Blog';
+import BlogPost from '@/pages/BlogPost';
+import Contact from '@/pages/Contact';
+import BookTrial from '@/pages/BookTrial';
+import Login from '@/pages/Login';
+import Signup from '@/pages/Signup';
+import Dashboard from '@/pages/Dashboard';
+import Testimonials from '@/pages/Testimonials';
+import NotFound from '@/pages/NotFound';
+import BeeBotPage from '@/pages/BeeBotPage';
+import Quizzes from '@/pages/Quizzes';
+import WorkshopDetails from '@/pages/workshops';
+// Course Pages
+import BeginnerBee from '@/pages/courses/BeginnerBee';
+import JuniorCoder from '@/pages/courses/JuniorCoder';
+import ProCoder from '@/pages/courses/ProCoder';
+import MasterBuilder from '@/pages/courses/MasterBuilder';
+import ExplorerDev from '@/pages/courses/ExplorerDev';
+import WebDevelopment from '@/pages/courses/WebDevelopment';
+import GameDevelopment from '@/pages/courses/GameDevelopment';
+import AiMachineLearning from '@/pages/courses/AiMachineLearning';
+import AiAssistedWebDev from '@/pages/courses/AiAssistedWebDev';
+
+// 🚀 1. ADD THE IMPORT FOR YOUR NEW PAGE
+import RoboticsForSchools from '@/pages/RoboticsForSchools';
+import workshops from '@/pages/workshops';
+const queryClient = new QueryClient();
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <AuthProvider>
+          <Router>
+            <ScrollToTop /> {/* <-- Add it here */}
+            <div className="min-h-screen bg-background text-foreground">
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/courses" element={<Courses />} />
+                <Route path="/about-us" element={<AboutUs />} />
+                <Route path="/services" element={<Services />} />
+                <Route path="/blog" element={<Blog />} />
+                <Route path="/blog/:slug" element={<BlogPost />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/book-trial" element={<BookTrial />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Signup />} />
+                <Route path="/testimonials" element={<Testimonials />} />
+                <Route path="/beebot" element={<BeeBotPage />} />
+                <Route path="/quizzes" element={<Quizzes />} />
+                <Route path="/confirmation" element={<BookingConfirmation />} />
+                
+                {/* 🚀 2. ADD THE ROUTE FOR YOUR NEW PAGE */}
+                <Route path="/robotics-for-schools" element={<RoboticsForSchools />} />
+                <Route path="/workshop-details" element={<WorkshopDetails />} />
+                 <Route
+  path="/dashboard"
+  element={
+    <ProtectedRoute>
+      <Dashboard />
+    </ProtectedRoute>
+  }
+/>
+
+                {/* Course Routes */}
+                <Route path="/courses/beginner-bee" element={<BeginnerBee />} />
+                <Route path="/courses/junior-coder" element={<JuniorCoder />} />
+                <Route path="/courses/pro-coder" element={<ProCoder />} />
+                <Route path="/courses/master-builder" element={<MasterBuilder />} />
+                <Route path="/courses/explorer-dev" element={<ExplorerDev />} />
+                <Route path="/courses/web-development" element={<WebDevelopment />} />
+                <Route path="/courses/game-development" element={<GameDevelopment />} />
+                <Route path="/courses/ai-machine-learning" element={<AiMachineLearning />} />
+                <Route path="/courses/ai-assisted-web-dev" element={<AiAssistedWebDev />} />
+                
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+              <Toaster />
+            </div>
+          </Router>
+        </AuthProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;
