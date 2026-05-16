@@ -2,11 +2,16 @@
   RewriteEngine On
   RewriteBase /
 
-  # Don't rewrite if it's a real file
-  RewriteCond %{REQUEST_FILENAME} !-f
-  # Don't rewrite if it's a real directory
-  RewriteCond %{REQUEST_FILENAME} !-d
+  # Skip rewrite for existing files
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  # Skip rewrite for existing directories
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
 
-  # Rewrite all other requests to index.html
-  RewriteRule ^ index.html [QSA,L]
+  # Skip rewrite for api routes
+  RewriteCond %{REQUEST_URI} ^/api [L]
+  RewriteRule ^ - [L]
+
+  # Rewrite all other requests to index.html for React Router
+  RewriteRule ^(.*)$ /index.html [L,QSA]
 </IfModule>
