@@ -1,3 +1,4 @@
+// eslint-disable react/style-prop-object
 import { useState, useEffect, useRef } from 'react';
 import {
   GraduationCap, Clock, Book, BookOpen, Users, Award, Sparkles,

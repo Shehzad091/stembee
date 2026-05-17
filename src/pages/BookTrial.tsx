@@ -32,7 +32,8 @@ const apiUrl = (path: string) => `${API_BASE}${path}`;
 const LOCAL_API_BASE = "http://localhost:4000";
 const getCandidateUrls = (path: string) =>
   API_BASE ? [apiUrl(path)] : [path, `${LOCAL_API_BASE}${path}`];
-const FORMSPREE_ENDPOINT = "https://formspree.io/f/xpwjepdo";
+const FORMSPREE_ENDPOINT =
+  import.meta.env.VITE_FORMSPREE_TRIAL_ENDPOINT ?? "https://formspree.io/f/xpwjepdo";
 
 // UTC base slots including half-hours
 const ALL_SLOTS_UTC: Slot[] = [
@@ -61,6 +62,34 @@ const updateMetaTags = (title: string, description: string, image: string, url: 
     setMeta('meta[property="og:description"]', description);
     setMeta('meta[property="og:image"]', image);
     setMeta('meta[property="og:url"]', url);
+  }
+};
+
+const submitTrialToFormspree = async (
+  formData: FormData,
+  timeZone: string
+) => {
+  const preferredDate = formData.date.toDateString();
+  const response = await fetch(FORMSPREE_ENDPOINT, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      form: "Trial class booking",
+      name: formData.name,
+      email: formData.email,
+      phone: formData.phone,
+      grade: formData.grade,
+      preferredDate,
+      dateIso: formData.date.toISOString(),
+      timeSlot: formData.timeSlot,
+      timeZone,
+      _replyto: formData.email,
+      _subject: `New trial booking: ${formData.name} on ${preferredDate}`,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error("Unable to send the booking to Formspree.");
   }
 };
 
@@ -213,7 +242,7 @@ const BookTrial: React.FC = () => {
     }
 
     try {
-      const body = JSON.stringify({
+      const bookingPayload = {
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
@@ -221,17 +250,30 @@ const BookTrial: React.FC = () => {
         date: formData.date.toISOString(),
         timeSlot: formData.timeSlot,
         timeZone: userTimeZone,
-      });
+      };
+      const body = JSON.stringify(bookingPayload);
 
       let response: Response | null = null;
       let lastError: unknown = null;
       for (const url of getCandidateUrls("/api/bookings/trial")) {
         try {
-          response = await fetch(url, {
+          const apiResponse = await fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body,
           });
+
+          if (apiResponse.ok) {
+            response = apiResponse;
+            break;
+          }
+
+          if (apiResponse.status === 404 || apiResponse.status === 405 || apiResponse.status >= 500) {
+            lastError = new Error(`Booking API unavailable at ${url}`);
+            continue;
+          }
+
+          response = apiResponse;
           break;
         } catch (error) {
           lastError = error;
@@ -240,20 +282,8 @@ const BookTrial: React.FC = () => {
 
       if (!response) {
         // Fallback: keep booking capture working even if backend is unreachable
-        await fetch(FORMSPREE_ENDPOINT, {
-          method: "POST",
-          headers: { "Accept": "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: formData.name,
-            email: formData.email,
-            phone: formData.phone,
-            grade: formData.grade,
-            date: formData.date.toDateString(),
-            timeSlot: formData.timeSlot,
-            timeZone: userTimeZone,
-            _subject: `New trial booking: ${formData.name} on ${formData.date.toDateString()}`,
-          }),
-        });
+        console.warn("Booking API unavailable, sending to Formspree instead:", lastError);
+        await submitTrialToFormspree(formData, userTimeZone);
 
         const formattedDate = formData.date.toLocaleDateString("en-US", {
           weekday: "long",
@@ -281,6 +311,11 @@ const BookTrial: React.FC = () => {
         const payload = (await response.json().catch(() => ({}))) as { message?: string };
         throw new Error(payload.message ?? "Unable to submit booking request");
       }
+
+      await submitTrialToFormspree(formData, userTimeZone).catch((error) => {
+        console.warn("Booking saved, but Formspree notification failed:", error);
+      });
+
       const payload = (await response.json()) as {
         booking: { zoomLink?: string };
         email?: { success?: boolean; skipped?: boolean; reason?: string };
