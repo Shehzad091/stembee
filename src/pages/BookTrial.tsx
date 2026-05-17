@@ -234,7 +234,7 @@ const BookTrial: React.FC = () => {
     setFormData((p) => ({ ...p, phone: value }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.grade || !formData.name || !formData.email || !formData.phone) {
@@ -242,84 +242,7 @@ const BookTrial: React.FC = () => {
     }
 
     try {
-      const bookingPayload = {
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
-        grade: formData.grade,
-        date: formData.date.toISOString(),
-        timeSlot: formData.timeSlot,
-        timeZone: userTimeZone,
-      };
-      const body = JSON.stringify(bookingPayload);
-
-      let response: Response | null = null;
-      let lastError: unknown = null;
-      for (const url of getCandidateUrls("/api/bookings/trial")) {
-        try {
-          const apiResponse = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body,
-          });
-
-          if (apiResponse.ok) {
-            response = apiResponse;
-            break;
-          }
-
-          if (apiResponse.status === 404 || apiResponse.status === 405 || apiResponse.status >= 500) {
-            lastError = new Error(`Booking API unavailable at ${url}`);
-            continue;
-          }
-
-          response = apiResponse;
-          break;
-        } catch (error) {
-          lastError = error;
-        }
-      }
-
-      if (!response) {
-        // Fallback: keep booking capture working even if backend is unreachable
-        console.warn("Booking API unavailable, sending to Formspree instead:", lastError);
-        await submitTrialToFormspree(formData, userTimeZone);
-
-        const formattedDate = formData.date.toLocaleDateString("en-US", {
-          weekday: "long",
-          month: "short",
-          day: "numeric",
-        });
-
-        toast({
-          title: "Booking Saved",
-          description: "Your booking is recorded. Email automation is temporarily unavailable.",
-        });
-
-        navigate("/confirmation", {
-          state: {
-            ...formData,
-            date: formattedDate,
-            time: formData.timeSlot,
-            timeZone: userTimeZone,
-            zoomLink: "https://zoom.us/j/1234567890",
-          },
-        });
-        return;
-      }
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { message?: string };
-        throw new Error(payload.message ?? "Unable to submit booking request");
-      }
-
-      await submitTrialToFormspree(formData, userTimeZone).catch((error) => {
-        console.warn("Booking saved, but Formspree notification failed:", error);
-      });
-
-      const payload = (await response.json()) as {
-        booking: { zoomLink?: string };
-        email?: { success?: boolean; skipped?: boolean; reason?: string };
-      };
+      await submitTrialToFormspree(formData, userTimeZone);
 
       const formattedDate = formData.date.toLocaleDateString("en-US", {
         weekday: "long",
@@ -327,22 +250,10 @@ const BookTrial: React.FC = () => {
         day: "numeric",
       });
 
-      if (payload?.email?.success) {
-        toast({
-          title: "Booking Confirmed",
-          description: "Confirmation email with Zoom link has been sent.",
-        });
-      } else if (payload?.email?.skipped) {
-        toast({
-          title: "Booking Saved",
-          description: "Email sending is not configured yet.",
-        });
-      } else {
-        toast({
-          title: "Booking Saved",
-          description: "Your booking is saved, but we couldn’t send the confirmation email right now.",
-        });
-      }
+      toast({
+        title: "Booking Confirmed",
+        description: "Your trial class booking has been submitted. Check your email for confirmation.",
+      });
 
       navigate("/confirmation", {
         state: {
@@ -350,7 +261,7 @@ const BookTrial: React.FC = () => {
           date: formattedDate,
           time: formData.timeSlot,
           timeZone: userTimeZone,
-          zoomLink: payload?.booking?.zoomLink,
+          zoomLink: "https://zoom.us/j/1234567890",
         },
       });
     } catch (err) {
@@ -641,3 +552,4 @@ const BookTrial: React.FC = () => {
 };
 
 export default BookTrial;
+
