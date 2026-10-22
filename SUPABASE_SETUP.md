@@ -1,6 +1,10 @@
 
 # Supabase Backend Setup for CodeVerse
 
+## Free AI & Machine Learning for Kids Workshop
+
+The workshop registration page submits directly to Formspree form `maeewldq`; this form does not use Supabase or the API server. To receive notifications at `thestembee@gmail.com`, verify the address in Formspree and set it as the form's email notification recipient. The page displays the five-place limit, but direct Formspree submissions do not enforce seat capacity.
+
 ## 1. Database Tables
 
 ### Create these tables in your Supabase database:

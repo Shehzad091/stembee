@@ -12,7 +12,10 @@ const Navigation = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) =>
+    path === "/workshops"
+      ? location.pathname.startsWith("/workshops")
+      : location.pathname === path;
 
   const courses = [
     { title: "Scratch Basics", path: "/courses/beginner-bee", icon: "🐱" },
@@ -29,6 +32,7 @@ const Navigation = () => {
     { name: 'Blog', path: '/blog' },
     { name: 'Services', path: '/services' },
     { name: 'Quizzes', path: '/quizzes' },
+    { name: 'Workshops', path: '/workshops' },
   ];
 
   // 🛠️ FIX: Safely extract name and image from your custom StudentUser type.

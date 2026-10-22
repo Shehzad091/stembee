@@ -39,6 +39,8 @@ import AiAssistedWebDev from '@/pages/courses/AiAssistedWebDev';
 // 🚀 1. ADD THE IMPORT FOR YOUR NEW PAGE
 import RoboticsForSchools from '@/pages/RoboticsForSchools';
 import workshops from '@/pages/workshops';
+import AiKidsWorkshop from '@/pages/AiKidsWorkshop';
+import WorkshopsIndex from '@/pages/WorkshopsIndex';
 const queryClient = new QueryClient();
 
 function App() {
@@ -68,6 +70,8 @@ function App() {
                 {/* 🚀 2. ADD THE ROUTE FOR YOUR NEW PAGE */}
                 <Route path="/robotics-for-schools" element={<RoboticsForSchools />} />
                 <Route path="/workshop-details" element={<WorkshopDetails />} />
+                <Route path="/workshops" element={<WorkshopsIndex />} />
+                <Route path="/workshops/ai-machine-learning-for-kids" element={<AiKidsWorkshop />} />
                  <Route
   path="/dashboard"
   element={
