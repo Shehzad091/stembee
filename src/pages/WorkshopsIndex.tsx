@@ -13,7 +13,7 @@ const workshops = [
     time: "2:00–3:00 PM Pakistan Time",
     ageGroup: "Ages 8–14",
     format: "Online",
-    href: "/workshops/ai-machine-learning-for-kids",
+    href: "/workshops/ai-ml-workshop-for-kids",
   },
 ];
 

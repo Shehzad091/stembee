@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -71,7 +71,11 @@ function App() {
                 <Route path="/robotics-for-schools" element={<RoboticsForSchools />} />
                 <Route path="/workshop-details" element={<WorkshopDetails />} />
                 <Route path="/workshops" element={<WorkshopsIndex />} />
-                <Route path="/workshops/ai-machine-learning-for-kids" element={<AiKidsWorkshop />} />
+                <Route path="/workshops/ai-ml-workshop-for-kids" element={<AiKidsWorkshop />} />
+                <Route
+                  path="/workshops/ai-machine-learning-for-kids"
+                  element={<Navigate to="/workshops/ai-ml-workshop-for-kids" replace />}
+                />
                  <Route
   path="/dashboard"
   element={
