@@ -138,37 +138,37 @@ const AiKidsWorkshop = () => {
       <Navigation />
 
       <main>
-        <section className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-500 to-amber-400 px-4 py-16 text-white sm:py-20">
-          <div className="absolute -right-16 -top-20 h-72 w-72 rounded-full bg-white/10" />
-          <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-yellow-200/20" />
+        <section className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-500 to-amber-400 px-4 py-8 text-white sm:py-20">
+          <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-white/10 sm:h-72 sm:w-72" />
+          <div className="absolute -bottom-24 -left-20 h-56 w-56 rounded-full bg-yellow-200/20 sm:-bottom-32 sm:h-80 sm:w-80" />
           <div className="container relative mx-auto max-w-6xl">
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: "easeOut" }}
             >
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-2 text-sm font-semibold">
-                <Brain className="h-4 w-4" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-semibold sm:px-4 sm:py-2 sm:text-sm">
+                <Brain className="h-4 w-4 shrink-0" />
                 A free online workshop for curious students
               </span>
-              <h1 className="mt-6 max-w-3xl text-4xl font-black leading-tight sm:text-5xl lg:text-6xl">
+              <h1 className="mt-4 max-w-3xl text-3xl font-black leading-tight sm:mt-6 sm:text-5xl lg:text-6xl">
                 AI &amp; Machine Learning <span className="text-yellow-200">for Kids</span>
               </h1>
-              <p className="mt-5 max-w-2xl text-lg text-orange-50 sm:text-xl">
+              <p className="mt-3 max-w-2xl text-base text-orange-50 sm:mt-5 sm:text-xl">
                 A friendly introduction to artificial intelligence and machine learning,
                 created for young learners. No previous coding experience is required.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <div className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-3 font-semibold">
-                  <CalendarDays className="h-5 w-5 text-yellow-200" />
+              <div className="mt-5 flex flex-wrap gap-2 sm:mt-8 sm:gap-3">
+                <div className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold sm:px-4 sm:py-3 sm:text-base">
+                  <CalendarDays className="h-4 w-4 shrink-0 text-yellow-200 sm:h-5 sm:w-5" />
                   Saturday, 24 October 2026
                 </div>
-                <div className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-3 font-semibold">
-                  <Clock3 className="h-5 w-5 text-yellow-200" />
+                <div className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold sm:px-4 sm:py-3 sm:text-base">
+                  <Clock3 className="h-4 w-4 shrink-0 text-yellow-200 sm:h-5 sm:w-5" />
                   2:00–3:00 PM PKT
                 </div>
               </div>
-              <p className="mt-5 text-sm text-orange-50">
+              <p className="mt-3 text-xs text-orange-50 sm:mt-5 sm:text-sm">
                 Online · Ages 8–14 · Limited to 5 students · Completely free
               </p>
             </motion.div>
