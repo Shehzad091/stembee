@@ -5,7 +5,33 @@ export type Database = {
   
   "public": {
           Tables: {
-            "profiles": {
+            "parent_students": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"parent_id": string,"relationship": string | null,"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"parent_id": string,"relationship"?: string | null,"student_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"parent_id"?: string,"relationship"?: string | null,"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "parent_students_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "parent_students_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"phone": string | null,"profile_completed_at": string | null,"updated_at": string
                   }
@@ -15,6 +41,20 @@ export type Database = {
                   }
                   Update: {
                     "avatar_url"?: string | null,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"phone"?: string | null,"profile_completed_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"students": {
+                  Row: {
+                    "city": string | null,"country": string | null,"created_at": string,"created_by": string | null,"date_of_birth": string | null,"full_name": string,"grade": string | null,"id": string,"school": string | null,"updated_at": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city"?: string | null,"country"?: string | null,"created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name": string,"grade"?: string | null,"id"?: string,"school"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "city"?: string | null,"country"?: string | null,"created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string | null,"full_name"?: string,"grade"?: string | null,"id"?: string,"school"?: string | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     
@@ -39,7 +79,26 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "add_child":
+{ Args: { "p_date_of_birth"?: string,"p_full_name": string,"p_grade"?: string,"p_relationship"?: string,"p_school"?: string }; Returns: {
+              "city": string | null,
+"country": string | null,
+"created_at": string,
+"created_by": string | null,
+"date_of_birth": string | null,
+"full_name": string,
+"grade": string | null,
+"id": string,
+"school": string | null,
+"updated_at": string,
+"user_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "students"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             "app_role": "parent"|"student"|"instructor"|"admin"
