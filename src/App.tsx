@@ -19,6 +19,8 @@ import Contact from '@/pages/Contact';
 import BookTrial from '@/pages/BookTrial';
 import Login from '@/pages/Login';
 import Signup from '@/pages/Signup';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
 import Dashboard from '@/pages/Dashboard';
 import Testimonials from '@/pages/Testimonials';
 import NotFound from '@/pages/NotFound';
@@ -62,6 +64,8 @@ function App() {
                 <Route path="/book-trial" element={<BookTrial />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/testimonials" element={<Testimonials />} />
                 <Route path="/beebot" element={<BeeBotPage />} />
                 <Route path="/quizzes" element={<Quizzes />} />

@@ -105,10 +105,9 @@ const Login = () => {
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium text-gray-700">Password</label>
-                  {/* Optional: Add forgot password route later */}
-                  <a href="#" className="text-sm font-medium text-orange-600 hover:text-orange-500">
+                  <Link to="/forgot-password" className="text-sm font-medium text-orange-600 hover:text-orange-500">
                     Forgot password?
-                  </a>
+                  </Link>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
