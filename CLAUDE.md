@@ -1,0 +1,62 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Marketing and student site for STEMbee (kids' coding/robotics school). Vite + React 18 + TypeScript SPA scaffolded by Lovable, using shadcn-ui, Tailwind and Supabase. A small Node API lives in `server/`.
+
+## Commands
+
+```bash
+npm install --legacy-peer-deps   # the flag CI uses
+npm run dev                      # Vite dev server on port 8080; proxies /api to 127.0.0.1:4000
+npm run server                   # API server (server/index.js) on port 4000
+npm run build                    # production build to dist/
+npm run lint                     # eslint (only *.ts / *.tsx are linted)
+node server/test-resend-email.js # manual Resend email check
+```
+
+There is no test runner and no typecheck script. `vite build` does not typecheck; use `npx tsc --noEmit -p tsconfig.app.json` if needed. TypeScript is loose (`strict: false`, `noImplicitAny: false`, `strictNullChecks: false`).
+
+## Deployment
+
+Pushing to `main` triggers `.github/workflows/deploy.yml`, which builds and FTP-uploads `dist/` to the live shared host's web root. Any push to `main` goes to production, and only the static frontend is deployed — the `server/` API is not.
+
+Because the host is static, SPA routing depends on rewrite files: `public/.htaccess` (the live host; also emitted by a custom plugin in `vite.config.ts`), plus `public/_redirects`, `netlify.toml` and `vercel.json` for other hosts.
+
+## Architecture
+
+### Frontend
+
+- `src/App.tsx` is the single route table. Provider order: `QueryClientProvider` > `ThemeProvider` > `AuthProvider` > `Router`. A new page needs an import and a `<Route>` here; there is no file-based routing and no shared layout — each page renders `Navigation` and `Footer` itself.
+- Pages are large, self-contained files with content hardcoded inline (course pages in `src/pages/courses/`, blog posts, testimonials, workshops). There is no CMS; content edits are code edits.
+- `src/components/ui/` is generated shadcn-ui (config in `components.json`). Import with the `@/` alias, which maps to `src/`.
+- Design tokens are HSL CSS variables in `src/index.css` (brand tokens plus shadcn semantic tokens, with a `.dark` variant), surfaced through `tailwind.config.ts`. Dark mode is class-based and toggled by `src/contexts/ThemeContext.tsx` (persisted in `localStorage`).
+
+### Two Supabase clients, two projects
+
+- `src/integrations/supabase/client.ts` — used by `AuthContext` for auth (email/password and Google OAuth). `ProtectedRoute` gates `/dashboard` on it.
+- `src/lib/supabase.ts` — a different Supabase project, used by `useCourses`, `useTrialRequest` and `useBeeBot` (tables `courses`, `trial_requests`; edge functions `send-trial-email`, `beebot-chat`).
+
+Check which client a file imports before changing data or auth code. `SUPABASE_SETUP.md` documents the table schemas, RLS policies and edge functions.
+
+### Forms go to Formspree, not the API
+
+In production the forms post directly to Formspree: trial booking (`BookTrial.tsx`), contact, services, and the AI kids workshop registration. Seat or slot limits shown in the UI are not enforced by those submissions.
+
+### `server/` API
+
+`server/index.js` is a plain `node:http` server (Express is a dependency but unused) with hand-rolled routing: `/api/health`, `/api/book-demo`, `/api/bookings/trial` (a duplicate of book-demo), and `/api/admin/bookings` (unauthenticated). It writes to the Supabase `trial_bookings` table with the service-role key and sends email via Resend (`server/services/email.js`). It needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` or it exits on start; other variables are listed in `.env.example`.
+
+Parts of `server/` are not wired up: `routes/booking.js` and `services1/*` are empty, and `auth/studentTokens.js`, `data/students.js` and `data/quizzes.js` are not imported by `index.js`.
+
+### Quizzes
+
+`src/pages/Quizzes.tsx` calls `/api/quizzes*`, which the server does not implement, so it always falls back to "offline mode": it loads `public/data/quizzes.json` and scores in the browser. Edit quiz content in that JSON file (`server/data/quizzes.js` is an unused copy).
+
+## Repo notes
+
+- `.env` is tracked in git and holds real server credentials. Do not print or copy its values; `.env.example` shows the variable names.
+- `dist.zip` (about 80 MB) is a committed build artifact; do not read or regenerate it.
+- Both `package-lock.json` and `bun.lockb` exist; CI uses npm.
