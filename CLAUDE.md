@@ -15,9 +15,23 @@ npm run server                   # API server (server/index.js) on port 4000
 npm run build                    # production build to dist/
 npm run lint                     # eslint (only *.ts / *.tsx are linted)
 node server/test-resend-email.js # manual Resend email check
+npm run typecheck                # tsc over src/
+npm run db:start                 # local Supabase stack in Docker (start dockerd first if it is not running)
+npm run db:reset                 # re-apply every migration to the local database
+npm run db:types                 # regenerate src/integrations/supabase/types.ts from the local database
+npm test                         # all tests
+npm run test:unit                # jsdom component tests (tests/unit, src/**/*.test.tsx)
+npm run test:db                  # RLS/integration tests against the local stack (tests/db)
+npx vitest run tests/db/identity.test.ts   # a single file
 ```
 
-There is no test runner and no typecheck script. `vite build` does not typecheck; use `npx tsc --noEmit -p tsconfig.app.json` if needed. TypeScript is loose (`strict: false`, `noImplicitAny: false`, `strictNullChecks: false`).
+`npm run lint` has about 30 pre-existing errors in older files; keep new code clean. `vite build` does not typecheck. TypeScript is loose (`strict: false`, `noImplicitAny: false`, `strictNullChecks: false`).
+
+Database tests only ever run against the local stack (`tests/db/global-setup.ts` refuses any other host). To run the app against the local stack, put `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (from `npx supabase status`) in `.env.local`.
+
+## Backend rebuild in progress
+
+The backend is being rebuilt on Supabase in phases; `BACKEND_PLAN.md` is the plan and `SCHEMA.md` the target schema. Schema changes go in `supabase/migrations/` as SQL, each with tests in `tests/db/`. Rules that hold throughout: RLS on every table with default deny, roles read only from `user_roles` via the `private.*` helper functions, and the service-role key never in `src/` or a `VITE_` variable. Never push to `main`; never apply migrations to the live project without the owner's approval.
 
 ## Deployment
 
@@ -57,6 +71,6 @@ Parts of `server/` are not wired up: `routes/booking.js` and `services1/*` are e
 
 ## Repo notes
 
-- `.env` is tracked in git and holds real server credentials. Do not print or copy its values; `.env.example` shows the variable names.
+- `.env` is no longer tracked, but it is still in git history with real server credentials. Do not print or copy its values; `.env.example` shows the variable names.
 - `dist.zip` (about 80 MB) is a committed build artifact; do not read or regenerate it.
 - Both `package-lock.json` and `bun.lockb` exist; CI uses npm.
