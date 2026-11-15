@@ -43,6 +43,7 @@ import RoboticsForSchools from '@/pages/RoboticsForSchools';
 import workshops from '@/pages/workshops';
 import AiKidsWorkshop from '@/pages/AiKidsWorkshop';
 import WorkshopsIndex from '@/pages/WorkshopsIndex';
+import WorkshopDetail from '@/pages/WorkshopDetail';
 const queryClient = new QueryClient();
 
 function App() {
@@ -80,6 +81,7 @@ function App() {
                   path="/workshops/ai-machine-learning-for-kids"
                   element={<Navigate to="/workshops/ai-ml-workshop-for-kids" replace />}
                 />
+                <Route path="/workshops/:slug" element={<WorkshopDetail />} />
                  <Route
   path="/dashboard"
   element={

@@ -9,14 +9,18 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
+import {
+  DEFAULT_TRIAL_SETTINGS,
+  bookTrial,
+  buildSlots,
+  fetchBookedCounts,
+  fetchTrialSettings,
+  type TrialSettings,
+  type TrialSlot,
+} from "@/lib/trialSlots";
+import { sendNotification } from "@/lib/workshops";
 
-type Slot = {
-  timeLabel: string;
-  hour: number;
-  minute: number;
-  time?: string; // localized label
-  available?: boolean;
-};
+type Slot = TrialSlot;
 
 type FormData = {
   name: string;
@@ -25,30 +29,9 @@ type FormData = {
   grade: string; // "Grade 1" ... "Grade 10"
   date: Date;
   timeSlot: string;
+  /** Exact start of the chosen slot (ISO); this is what the database books. */
+  slotStart: string;
 };
-
-const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
-const apiUrl = (path: string) => `${API_BASE}${path}`;
-const LOCAL_API_BASE = "http://localhost:4000";
-const getCandidateUrls = (path: string) =>
-  API_BASE ? [apiUrl(path)] : [path, `${LOCAL_API_BASE}${path}`];
-const FORMSPREE_ENDPOINT =
-  import.meta.env.VITE_FORMSPREE_TRIAL_ENDPOINT ?? "https://formspree.io/f/xpwjepdo";
-
-// UTC base slots including half-hours
-const ALL_SLOTS_UTC: Slot[] = [
-  { timeLabel: "13:00", hour: 13, minute: 0 },
-  { timeLabel: "13:30", hour: 13, minute: 30 },
-  { timeLabel: "14:00", hour: 14, minute: 0 },
-  { timeLabel: "14:30", hour: 14, minute: 30 },
-  { timeLabel: "15:00", hour: 15, minute: 0 },
-  { timeLabel: "15:30", hour: 15, minute: 30 },
-  { timeLabel: "16:00", hour: 16, minute: 0 },
-  { timeLabel: "16:30", hour: 16, minute: 30 },
-  { timeLabel: "17:00", hour: 17, minute: 0 },
-];
-
-const NOTICE_PERIOD_HOURS = 3; // freeze slots less than 3 hours away
 
 const updateMetaTags = (title: string, description: string, image: string, url: string) => {
   if (typeof document !== "undefined") {
@@ -65,65 +48,17 @@ const updateMetaTags = (title: string, description: string, image: string, url: 
   }
 };
 
-const submitTrialToFormspree = async (
-  formData: FormData,
-  timeZone: string
-) => {
-  const preferredDate = formData.date.toDateString();
-  const response = await fetch(FORMSPREE_ENDPOINT, {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({
-      form: "Trial class booking",
-      name: formData.name,
-      email: formData.email,
-      phone: formData.phone,
-      grade: formData.grade,
-      preferredDate,
-      dateIso: formData.date.toISOString(),
-      timeSlot: formData.timeSlot,
-      timeZone,
-      _replyto: formData.email,
-      _subject: `New trial booking: ${formData.name} on ${preferredDate}`,
-    }),
+const nextThreeDays = () =>
+  [0, 1, 2].map((offset) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() + offset);
+    return {
+      date,
+      dayName: date.toLocaleDateString("en-US", { weekday: "short" }),
+      formattedDate: date.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    };
   });
-
-  if (!response.ok) {
-    throw new Error("Unable to send the booking to Formspree.");
-  }
-};
-
-const getNextThreeDays = () => {
-  const dates: { date: Date; dayName: string; formattedDate: string; frozen: boolean }[] = [];
-  const today = new Date();
-
-  for (let i = 0; i < 3; i++) {
-    const nextDay = new Date(today);
-    nextDay.setDate(today.getDate() + i);
-
-    const isToday = nextDay.toDateString() === today.toDateString();
-    let frozen = false;
-
-    if (isToday) {
-      const nowInHours = today.getHours() + today.getMinutes() / 60;
-      const availableSlots = ALL_SLOTS_UTC.filter((slot) => {
-        const slotTime = new Date();
-        slotTime.setUTCHours(slot.hour, slot.minute, 0, 0);
-        const localSlotHour = slotTime.getHours() + slotTime.getMinutes() / 60;
-        return localSlotHour - nowInHours >= NOTICE_PERIOD_HOURS;
-      });
-      if (availableSlots.length === 0) frozen = true;
-    }
-
-    dates.push({
-      date: nextDay,
-      dayName: nextDay.toLocaleDateString("en-US", { weekday: "short" }),
-      formattedDate: nextDay.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-      frozen,
-    });
-  }
-  return dates;
-};
 
 const BookTrial: React.FC = () => {
   const navigate = useNavigate();
@@ -144,12 +79,20 @@ const BookTrial: React.FC = () => {
     email: "",
     phone: "",
     grade: "",
-    date: getNextThreeDays()[0].date,
+    date: nextThreeDays()[0].date,
     timeSlot: "",
+    slotStart: "",
   });
+  const [settings, setSettings] = useState<TrialSettings>(DEFAULT_TRIAL_SETTINGS);
+  const [booked, setBooked] = useState<Map<number, number>>(new Map());
+  const [submitting, setSubmitting] = useState(false);
 
-  // localized & availability computed slots
-  const [slots, setSlots] = useState<Slot[]>([]);
+  // Slot times, capacity and what is already taken all come from the database.
+  const refreshAvailability = async () => setBooked(await fetchBookedCounts());
+  useEffect(() => {
+    fetchTrialSettings().then(setSettings);
+    refreshAvailability();
+  }, []);
 
   useEffect(() => {
     try {
@@ -167,57 +110,40 @@ const BookTrial: React.FC = () => {
     );
   }, []);
 
-  // compute available slots for current date & timezone
+  // A day is greyed out when none of its slots can be booked.
+  const days = useMemo(
+    () =>
+      nextThreeDays().map((day) => ({
+        ...day,
+        frozen:
+          !userTimeZone ||
+          buildSlots({ day: day.date, timeZone: userTimeZone, settings, booked }).every((slot) => !slot.available),
+      })),
+    [userTimeZone, settings, booked],
+  );
+
+  // If the picked day has nothing left (for example, late in the evening), move to the first day that has.
   useEffect(() => {
-    if (!userTimeZone) return;
-    const today = new Date();
-    const isToday = today.toDateString() === formData.date.toDateString();
-
-    const computed = ALL_SLOTS_UTC.map((s) => {
-      const date = new Date();
-      date.setUTCHours(s.hour, s.minute, 0, 0);
-      const localLabel = new Intl.DateTimeFormat("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-        timeZone: userTimeZone,
-      }).format(date);
-
-      let available = true;
-      if (isToday) {
-        const nowInHours = today.getHours() + today.getMinutes() / 60;
-        const slotLocal = new Date();
-        slotLocal.setUTCHours(s.hour, s.minute, 0, 0);
-        const localSlotHour = slotLocal.getHours() + slotLocal.getMinutes() / 60;
-        if (localSlotHour - nowInHours < NOTICE_PERIOD_HOURS) available = false;
-      }
-
-      return { ...s, time: localLabel, available };
-    });
-
-    // remove duplicates (sometimes different UTC map to same local label) — keep first available occurrence
-    const seen = new Set<string>();
-    const unique: Slot[] = [];
-    for (const cs of computed) {
-      if (!seen.has(cs.time!)) {
-        seen.add(cs.time!);
-        unique.push(cs);
-      }
+    const picked = days.find((day) => day.date.toDateString() === formData.date.toDateString());
+    const firstOpen = days.find((day) => !day.frozen);
+    if (picked?.frozen && firstOpen) {
+      setFormData((p) => ({ ...p, date: firstOpen.date, timeSlot: "", slotStart: "" }));
     }
+  }, [days, formData.date]);
 
-    setSlots(unique);
-  }, [userTimeZone, formData.date]);
-
-  const nextThreeDays = getNextThreeDays();
+  const slots: Slot[] = useMemo(
+    () => (userTimeZone ? buildSlots({ day: formData.date, timeZone: userTimeZone, settings, booked }) : []),
+    [userTimeZone, formData.date, settings, booked],
+  );
 
   const handleSelectDate = (d: Date, frozen: boolean) => {
     if (frozen) return;
-    setFormData((p) => ({ ...p, date: d, timeSlot: "" }));
+    setFormData((p) => ({ ...p, date: d, timeSlot: "", slotStart: "" }));
   };
 
   const handleSelectTime = (s: Slot) => {
     if (!s.available) return;
-    setFormData((p) => ({ ...p, timeSlot: s.time || "" }));
+    setFormData((p) => ({ ...p, timeSlot: s.time, slotStart: s.startsAt }));
   };
 
   const goToStep2 = () => {
@@ -234,43 +160,56 @@ const BookTrial: React.FC = () => {
     setFormData((p) => ({ ...p, phone: value }));
   };
 
-    const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.grade || !formData.name || !formData.email || !formData.phone) {
+    if (!formData.grade || !formData.name || !formData.email || !formData.phone || !formData.slotStart || submitting) {
       return;
     }
 
+    setSubmitting(true);
     try {
-      await submitTrialToFormspree(formData, userTimeZone);
+      const booking = await bookTrial({
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        grade: formData.grade,
+        slotStart: formData.slotStart,
+        timeZone: userTimeZone || "UTC",
+      });
+      // The confirmation email is best-effort; the booking is already saved.
+      void sendNotification("trial_booking", booking.id);
 
-      const formattedDate = formData.date.toLocaleDateString("en-US", {
+      const formattedDate = new Date(formData.slotStart).toLocaleDateString("en-US", {
         weekday: "long",
         month: "short",
         day: "numeric",
-      });
-
-      toast({
-        title: "Booking Confirmed",
-        description: "Your trial class booking has been submitted. Check your email for confirmation.",
+        timeZone: userTimeZone || undefined,
       });
 
       navigate("/confirmation", {
         state: {
-          ...formData,
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          grade: formData.grade,
           date: formattedDate,
           time: formData.timeSlot,
           timeZone: userTimeZone,
-          zoomLink: "https://zoom.us/j/1234567890",
         },
       });
     } catch (err) {
-      console.error("Booking failed:", err);
-      toast({
-        title: "Booking Failed",
-        description: err instanceof Error ? err.message : "Please try again.",
-        variant: "destructive",
-      });
+      const message = err instanceof Error ? err.message : "Please try again.";
+      toast({ title: "Booking Failed", description: message, variant: "destructive" });
+
+      // Someone else took the slot, or it is no longer bookable: show fresh availability.
+      if (/fully booked|too soon|too far|not a trial class slot/i.test(message)) {
+        await refreshAvailability();
+        setFormData((p) => ({ ...p, timeSlot: "", slotStart: "" }));
+        setStep(1);
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -342,7 +281,7 @@ const BookTrial: React.FC = () => {
                       <div>
                         <div className="text-sm font-medium text-gray-700 mb-2">Choose Preferred Date</div>
                         <div className="grid grid-cols-3 gap-2">
-                          {nextThreeDays.map((d, i) => (
+                          {days.map((d, i) => (
                             <button
                               key={i}
                               type="button"
@@ -370,7 +309,10 @@ const BookTrial: React.FC = () => {
                              <select 
                                aria-label="Time zone"
                                value={userTimeZone}
-                               onChange={(e) => setUserTimeZone(e.target.value)}
+                               onChange={(e) => {
+                                 setUserTimeZone(e.target.value);
+                                 setFormData((p) => ({ ...p, timeSlot: "", slotStart: "" }));
+                               }}
                                className="text-xs border border-gray-300 rounded p-1 bg-white text-gray-700 focus:ring-1 focus:ring-orange-300 outline-none max-w-[200px]"
                              >
                                {/* Map through ALL world time zones */}
@@ -391,10 +333,12 @@ const BookTrial: React.FC = () => {
                               onClick={() => handleSelectTime(s)}
                               className={`p-2 rounded-lg text-sm transition ${
                                 s.available ? "bg-gray-100 hover:bg-gray-200" : "bg-gray-200 text-gray-400 cursor-not-allowed"
-                              } ${formData.timeSlot === s.time && s.available ? "bg-gradient-to-r from-orange-400 to-yellow-400 text-white shadow" : ""}`}
+                              } ${formData.slotStart === s.startsAt && s.available ? "bg-gradient-to-r from-orange-400 to-yellow-400 text-white shadow" : ""}`}
                               disabled={!s.available}
+                              title={s.reason === "full" ? "This slot is fully booked" : undefined}
                             >
                               {s.time}
+                              {s.reason === "full" && <span className="block text-[10px]">Full</span>}
                             </button>
                           ))}
                         </div>
@@ -507,10 +451,11 @@ const BookTrial: React.FC = () => {
                       <div>
                         <button
                           type="submit"
-                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md text-white font-semibold bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600"
+                          disabled={submitting}
+                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md text-white font-semibold bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 disabled:opacity-60"
                         >
                           <CheckCircle className="w-4 h-4" />
-                          Book My Free Trial
+                          {submitting ? "Booking..." : "Book My Free Trial"}
                         </button>
                       </div>
 

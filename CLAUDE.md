@@ -57,9 +57,11 @@ Because the host is static, SPA routing depends on rewrite files: `public/.htacc
 
 Check which client a file imports before changing data or auth code. `SUPABASE_SETUP.md` documents the table schemas, RLS policies and edge functions.
 
-### Forms go to Formspree, not the API
+### Forms
 
-In production the forms post directly to Formspree: trial booking (`BookTrial.tsx`), contact, services, and the AI kids workshop registration. Seat or slot limits shown in the UI are not enforced by those submissions.
+- Trial booking (`BookTrial.tsx`) and workshop registration (`WorkshopRegistrationForm`, used by `AiKidsWorkshop.tsx` and the generic `WorkshopDetail.tsx`) call database functions (`book_trial`, `register_for_workshop`) through `src/lib/trialSlots.ts` and `src/lib/workshops.ts`. Slot capacity, seat limits, the waiting list and closing times are enforced in the database; the pages only display what it reports. After a successful write the page calls the `notify` edge function to send the confirmation email.
+- Contact and services enquiries still post directly to Formspree.
+- `/workshops` lists workshops from the `workshops` table. A workshop without its own designed page is served by `/workshops/:slug`.
 
 ### `server/` API
 

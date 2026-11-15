@@ -1,23 +1,99 @@
-import { ArrowRight, CalendarDays, Clock3, Monitor, Users } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, CalendarDays, Clock3, LoaderCircle, Monitor, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
+import {
+  fetchWorkshops,
+  formatAgeGroup,
+  formatWorkshopDate,
+  formatWorkshopTime,
+  registrationState,
+  type WorkshopWithSeats,
+} from "@/lib/workshops";
 
-const workshops = [
-  {
-    title: "AI & Machine Learning for Kids",
-    description:
-      "A free, beginner-friendly online introduction to artificial intelligence and machine learning for young learners.",
-    date: "Saturday, 24 October 2026",
-    time: "2:00–3:00 PM Pakistan Time",
-    ageGroup: "Ages 8–14",
-    format: "Online",
-    href: "/workshops/ai-ml-workshop-for-kids",
-  },
-];
+// Workshops with their own designed page; every other workshop uses the generic one.
+const hrefFor = (slug: string) => `/workshops/${slug}`;
 
-const WorkshopsIndex = () => (
+type CardProps = { workshop: WorkshopWithSeats; past?: boolean };
+
+const WorkshopCard = ({ workshop, past }: CardProps) => {
+  const state = registrationState(workshop);
+  const badge = past
+    ? { text: "Past workshop", className: "bg-slate-200 text-slate-700" }
+    : state === "full"
+      ? { text: "Full · waiting list open", className: "bg-amber-100 text-amber-800" }
+      : state === "closed"
+        ? { text: "Registration closed", className: "bg-slate-200 text-slate-700" }
+        : { text: workshop.is_free ? "Free workshop" : "Workshop", className: "bg-green-100 text-green-800" };
+
+  return (
+    <article className="flex flex-col overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-lg transition-shadow hover:shadow-xl">
+      <div className="bg-gradient-to-br from-orange-100 to-amber-100 p-7 sm:p-8">
+        <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${badge.className}`}>
+          {badge.text}
+        </span>
+        <h3 className="mt-4 text-2xl font-extrabold text-slate-900">{workshop.title}</h3>
+        <p className="mt-3 leading-relaxed text-slate-600">{workshop.description}</p>
+      </div>
+
+      <div className="flex flex-1 flex-col p-7 sm:p-8">
+        <dl className="grid gap-4 text-sm sm:grid-cols-2">
+          <div className="flex items-center gap-3">
+            <CalendarDays className="h-5 w-5 shrink-0 text-orange-600" />
+            <div>
+              <dt className="text-slate-500">Date</dt>
+              <dd className="font-semibold text-slate-800">{formatWorkshopDate(workshop)}</dd>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Clock3 className="h-5 w-5 shrink-0 text-orange-600" />
+            <div>
+              <dt className="text-slate-500">Time</dt>
+              <dd className="font-semibold text-slate-800">{formatWorkshopTime(workshop)}</dd>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Users className="h-5 w-5 shrink-0 text-orange-600" />
+            <div>
+              <dt className="text-slate-500">Age group</dt>
+              <dd className="font-semibold text-slate-800">{formatAgeGroup(workshop)}</dd>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Monitor className="h-5 w-5 shrink-0 text-orange-600" />
+            <div>
+              <dt className="text-slate-500">{past ? "Format" : "Seats"}</dt>
+              <dd className="font-semibold text-slate-800">
+                {past || workshop.seatsLeft == null
+                  ? workshop.format ?? "Online"
+                  : `${workshop.seatsLeft} of ${workshop.seat_limit} left · ${workshop.format ?? "Online"}`}
+              </dd>
+            </div>
+          </div>
+        </dl>
+
+        <Link className="mt-7" to={hrefFor(workshop.slug)}>
+          <Button className="w-full bg-orange-600 font-bold hover:bg-orange-700 sm:w-auto">
+            {past ? "Workshop details" : "Workshop details & registration"}
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Button>
+        </Link>
+      </div>
+    </article>
+  );
+};
+
+const WorkshopsIndex = () => {
+  const { data: workshops, isLoading, isError } = useQuery({ queryKey: ["workshops"], queryFn: fetchWorkshops });
+
+  const now = Date.now();
+  const live = (workshops ?? []).filter((w) => w.status === "published");
+  const upcoming = live.filter((w) => new Date(w.starts_at).getTime() > now);
+  const past = live.filter((w) => new Date(w.starts_at).getTime() <= now).reverse();
+
+  return (
   <div className="min-h-screen bg-gradient-to-b from-orange-50 via-white to-amber-50">
     <Navigation />
 
@@ -45,71 +121,42 @@ const WorkshopsIndex = () => (
           </h2>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {workshops.map((workshop) => (
-            <article
-              key={workshop.href}
-              className="flex flex-col overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-lg transition-shadow hover:shadow-xl"
-            >
-              <div className="bg-gradient-to-br from-orange-100 to-amber-100 p-7 sm:p-8">
-                <span className="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-green-800">
-                  Free workshop
-                </span>
-                <h3 className="mt-4 text-2xl font-extrabold text-slate-900">
-                  {workshop.title}
-                </h3>
-                <p className="mt-3 leading-relaxed text-slate-600">
-                  {workshop.description}
-                </p>
-              </div>
+        {isLoading ? (
+          <div className="flex justify-center py-12" role="status" aria-label="Loading workshops">
+            <LoaderCircle className="h-8 w-8 animate-spin text-orange-600" />
+          </div>
+        ) : isError ? (
+          <p role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6 text-red-700">
+            We could not load the workshops right now. Please try again in a moment.
+          </p>
+        ) : upcoming.length === 0 ? (
+          <p role="status" className="rounded-2xl border border-orange-100 bg-white p-8 text-center text-slate-600">
+            No workshops are scheduled right now. New sessions will be announced here.
+          </p>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            {upcoming.map((workshop) => (
+              <WorkshopCard key={workshop.id} workshop={workshop} />
+            ))}
+          </div>
+        )}
 
-              <div className="flex flex-1 flex-col p-7 sm:p-8">
-                <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                  <div className="flex items-center gap-3">
-                    <CalendarDays className="h-5 w-5 shrink-0 text-orange-600" />
-                    <div>
-                      <dt className="text-slate-500">Date</dt>
-                      <dd className="font-semibold text-slate-800">{workshop.date}</dd>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Clock3 className="h-5 w-5 shrink-0 text-orange-600" />
-                    <div>
-                      <dt className="text-slate-500">Time</dt>
-                      <dd className="font-semibold text-slate-800">{workshop.time}</dd>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Users className="h-5 w-5 shrink-0 text-orange-600" />
-                    <div>
-                      <dt className="text-slate-500">Age group</dt>
-                      <dd className="font-semibold text-slate-800">{workshop.ageGroup}</dd>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Monitor className="h-5 w-5 shrink-0 text-orange-600" />
-                    <div>
-                      <dt className="text-slate-500">Format</dt>
-                      <dd className="font-semibold text-slate-800">{workshop.format}</dd>
-                    </div>
-                  </div>
-                </dl>
-
-                <Link className="mt-7" to={workshop.href}>
-                  <Button className="w-full bg-orange-600 font-bold hover:bg-orange-700 sm:w-auto">
-                    Workshop details &amp; registration
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
+        {past.length > 0 && (
+          <>
+            <h2 className="mb-6 mt-14 text-2xl font-extrabold text-slate-900">Past workshops</h2>
+            <div className="grid gap-6 md:grid-cols-2">
+              {past.map((workshop) => (
+                <WorkshopCard key={workshop.id} workshop={workshop} past />
+              ))}
+            </div>
+          </>
+        )}
       </section>
     </main>
 
     <Footer />
   </div>
-);
+  );
+};
 
 export default WorkshopsIndex;
