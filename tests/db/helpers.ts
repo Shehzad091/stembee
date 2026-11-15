@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import pg from "pg";
 import { inject } from "vitest";
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -53,5 +54,30 @@ export const deleteCreatedUsers = async () => {
   const admin = adminClient();
   for (const id of createdUserIds.splice(0)) {
     await admin.auth.admin.deleteUser(id);
+  }
+};
+
+/**
+ * Runs one SQL statement as a given user, the way the API would (role
+ * `authenticated`, with that user's id in the JWT claims). For the few cases
+ * that cannot be reached by signing in, such as an unconfirmed account.
+ */
+export const sqlAsUser = async <T = Record<string, unknown>>(userId: string, sql: string): Promise<T[]> => {
+  const client = new pg.Client({ connectionString: inject("dbUrl") });
+  await client.connect();
+  try {
+    await client.query("begin");
+    await client.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: userId, role: "authenticated" }),
+    ]);
+    await client.query("set local role authenticated");
+    const result = await client.query(sql);
+    await client.query("commit");
+    return result.rows as T[];
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    await client.end();
   }
 };

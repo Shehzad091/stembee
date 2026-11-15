@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import type { TestProject } from "vitest/node";
 
-type Status = { API_URL: string; ANON_KEY: string; SERVICE_ROLE_KEY: string };
+type Status = { API_URL: string; DB_URL: string; ANON_KEY: string; SERVICE_ROLE_KEY: string };
 
 /**
  * Reads the local stack's URL and keys from the Supabase CLI and refuses to
@@ -25,7 +25,13 @@ export default function setup(project: TestProject) {
     throw new Error(`Refusing to run database tests against ${host}`);
   }
 
+  const dbHost = new URL(status.DB_URL).hostname;
+  if (dbHost !== "127.0.0.1" && dbHost !== "localhost") {
+    throw new Error(`Refusing to run database tests against ${dbHost}`);
+  }
+
   project.provide("supabaseUrl", status.API_URL);
+  project.provide("dbUrl", status.DB_URL);
   project.provide("anonKey", status.ANON_KEY);
   project.provide("serviceRoleKey", status.SERVICE_ROLE_KEY);
 }
@@ -33,6 +39,7 @@ export default function setup(project: TestProject) {
 declare module "vitest" {
   export interface ProvidedContext {
     supabaseUrl: string;
+    dbUrl: string;
     anonKey: string;
     serviceRoleKey: string;
   }

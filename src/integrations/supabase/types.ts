@@ -197,6 +197,52 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"workshop_registrations": {
+                  Row: {
+                    "city": string | null,"coding_experience": string | null,"country": string | null,"created_at": string,"guardian_consent": boolean,"guardian_email": string,"guardian_name": string,"guardian_phone": string | null,"id": string,"status": Database["public"]['Enums']["registration_status"],"student_age": number | null,"student_grade": string | null,"student_id": string | null,"student_name": string,"user_id": string | null,"workshop_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city"?: string | null,"coding_experience"?: string | null,"country"?: string | null,"created_at"?: string,"guardian_consent": boolean,"guardian_email": string,"guardian_name": string,"guardian_phone"?: string | null,"id"?: string,"status"?: Database["public"]['Enums']["registration_status"],"student_age"?: number | null,"student_grade"?: string | null,"student_id"?: string | null,"student_name": string,"user_id"?: string | null,"workshop_id": string
+                  }
+                  Update: {
+                    "city"?: string | null,"coding_experience"?: string | null,"country"?: string | null,"created_at"?: string,"guardian_consent"?: boolean,"guardian_email"?: string,"guardian_name"?: string,"guardian_phone"?: string | null,"id"?: string,"status"?: Database["public"]['Enums']["registration_status"],"student_age"?: number | null,"student_grade"?: string | null,"student_id"?: string | null,"student_name"?: string,"user_id"?: string | null,"workshop_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workshop_registrations_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "workshop_registrations_workshop_id_fkey"
+      columns: ["workshop_id"]
+isOneToOne: false
+      referencedRelation: "workshops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"workshops": {
+                  Row: {
+                    "age_max": number | null,"age_min": number | null,"created_at": string,"description": string | null,"duration_minutes": number | null,"format": string | null,"id": string,"instructor_id": string | null,"is_free": boolean,"price": number | null,"registration_closes_at": string | null,"seat_limit": number,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["workshop_status"],"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "age_max"?: number | null,"age_min"?: number | null,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"format"?: string | null,"id"?: string,"instructor_id"?: string | null,"is_free"?: boolean,"price"?: number | null,"registration_closes_at"?: string | null,"seat_limit": number,"slug": string,"starts_at": string,"status"?: Database["public"]['Enums']["workshop_status"],"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "age_max"?: number | null,"age_min"?: number | null,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"format"?: string | null,"id"?: string,"instructor_id"?: string | null,"is_free"?: boolean,"price"?: number | null,"registration_closes_at"?: string | null,"seat_limit"?: number,"slug"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["workshop_status"],"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workshops_instructor_id_fkey"
+      columns: ["instructor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -288,12 +334,24 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"cancel_workshop_registration":
+{ Args: { "p_registration_id": string }; Returns: Json
+                           },
+"claim_guest_records":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "generate_sessions":
 { Args: { "p_batch_id": string }; Returns: number
+                           },
+"register_for_workshop":
+{ Args: { "p_city"?: string,"p_coding_experience"?: string,"p_country"?: string,"p_guardian_consent": boolean,"p_guardian_email": string,"p_guardian_name": string,"p_guardian_phone"?: string,"p_student_age"?: number,"p_student_grade"?: string,"p_student_id"?: string,"p_student_name": string,"p_workshop_id": string }; Returns: Json
+                           },
+"workshop_seats_left":
+{ Args: { "p_workshop_id": string }; Returns: number
                            }
           }
           Enums: {
-            "app_role": "parent"|"student"|"instructor"|"admin","attendance_status": "present"|"absent"|"late","batch_status": "draft"|"open"|"running"|"completed"|"cancelled","enrollment_status": "pending"|"active"|"completed"|"cancelled","session_status": "scheduled"|"held"|"cancelled"
+            "app_role": "parent"|"student"|"instructor"|"admin","attendance_status": "present"|"absent"|"late","batch_status": "draft"|"open"|"running"|"completed"|"cancelled","enrollment_status": "pending"|"active"|"completed"|"cancelled","registration_status": "confirmed"|"waitlisted"|"cancelled","session_status": "scheduled"|"held"|"cancelled","workshop_status": "draft"|"published"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -409,7 +467,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["parent", "student", "instructor", "admin"],"attendance_status": ["present", "absent", "late"],"batch_status": ["draft", "open", "running", "completed", "cancelled"],"enrollment_status": ["pending", "active", "completed", "cancelled"],"session_status": ["scheduled", "held", "cancelled"]
+            "app_role": ["parent", "student", "instructor", "admin"],"attendance_status": ["present", "absent", "late"],"batch_status": ["draft", "open", "running", "completed", "cancelled"],"enrollment_status": ["pending", "active", "completed", "cancelled"],"registration_status": ["confirmed", "waitlisted", "cancelled"],"session_status": ["scheduled", "held", "cancelled"],"workshop_status": ["draft", "published", "cancelled"]
           }
         }
 } as const
