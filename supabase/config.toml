@@ -13,3 +13,11 @@ enable_signup = true
 
 [auth.email]
 enable_confirmations = false
+
+# Both functions check the caller themselves: notify accepts guests, and
+# admin-invite-user verifies the token and the admin role in the database.
+[functions.notify]
+verify_jwt = false
+
+[functions.admin-invite-user]
+verify_jwt = false

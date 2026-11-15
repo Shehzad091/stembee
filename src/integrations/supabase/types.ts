@@ -99,14 +99,14 @@ isOneToOne: false
                   ]
                 },"enrollments": {
                   Row: {
-                    "activated_at": string | null,"batch_id": string,"cancelled_at": string | null,"completed_at": string | null,"id": string,"note": string | null,"requested_at": string,"requested_by": string | null,"status": Database["public"]['Enums']["enrollment_status"],"student_id": string
+                    "activated_at": string | null,"approval_notified_at": string | null,"batch_id": string,"cancelled_at": string | null,"completed_at": string | null,"id": string,"note": string | null,"request_notified_at": string | null,"requested_at": string,"requested_by": string | null,"status": Database["public"]['Enums']["enrollment_status"],"student_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activated_at"?: string | null,"batch_id": string,"cancelled_at"?: string | null,"completed_at"?: string | null,"id"?: string,"note"?: string | null,"requested_at"?: string,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["enrollment_status"],"student_id": string
+                    "activated_at"?: string | null,"approval_notified_at"?: string | null,"batch_id": string,"cancelled_at"?: string | null,"completed_at"?: string | null,"id"?: string,"note"?: string | null,"request_notified_at"?: string | null,"requested_at"?: string,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["enrollment_status"],"student_id": string
                   }
                   Update: {
-                    "activated_at"?: string | null,"batch_id"?: string,"cancelled_at"?: string | null,"completed_at"?: string | null,"id"?: string,"note"?: string | null,"requested_at"?: string,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["enrollment_status"],"student_id"?: string
+                    "activated_at"?: string | null,"approval_notified_at"?: string | null,"batch_id"?: string,"cancelled_at"?: string | null,"completed_at"?: string | null,"id"?: string,"note"?: string | null,"request_notified_at"?: string | null,"requested_at"?: string,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["enrollment_status"],"student_id"?: string
                   }
                   Relationships: [
                     {
@@ -183,6 +183,34 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"trial_bookings": {
+                  Row: {
+                    "child_grade": string | null,"created_at": string,"email": string,"id": string,"notified_at": string | null,"parent_name": string,"phone": string,"slot_start": string,"status": Database["public"]['Enums']["trial_status"],"time_zone": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "child_grade"?: string | null,"created_at"?: string,"email": string,"id"?: string,"notified_at"?: string | null,"parent_name": string,"phone": string,"slot_start": string,"status"?: Database["public"]['Enums']["trial_status"],"time_zone"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "child_grade"?: string | null,"created_at"?: string,"email"?: string,"id"?: string,"notified_at"?: string | null,"parent_name"?: string,"phone"?: string,"slot_start"?: string,"status"?: Database["public"]['Enums']["trial_status"],"time_zone"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"trial_settings": {
+                  Row: {
+                    "id": boolean,"max_days_ahead": number,"min_notice_hours": number,"slot_capacity": number,"slot_times_utc": (string)[],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"max_days_ahead"?: number,"min_notice_hours"?: number,"slot_capacity"?: number,"slot_times_utc"?: (string)[],"updated_at"?: string
+                  }
+                  Update: {
+                    "id"?: boolean,"max_days_ahead"?: number,"min_notice_hours"?: number,"slot_capacity"?: number,"slot_times_utc"?: (string)[],"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"user_roles": {
                   Row: {
                     "granted_at": string,"granted_by": string | null,"role": Database["public"]['Enums']["app_role"],"user_id": string
@@ -199,14 +227,14 @@ isOneToOne: false
                   ]
                 },"workshop_registrations": {
                   Row: {
-                    "city": string | null,"coding_experience": string | null,"country": string | null,"created_at": string,"guardian_consent": boolean,"guardian_email": string,"guardian_name": string,"guardian_phone": string | null,"id": string,"status": Database["public"]['Enums']["registration_status"],"student_age": number | null,"student_grade": string | null,"student_id": string | null,"student_name": string,"user_id": string | null,"workshop_id": string
+                    "city": string | null,"coding_experience": string | null,"country": string | null,"created_at": string,"guardian_consent": boolean,"guardian_email": string,"guardian_name": string,"guardian_phone": string | null,"id": string,"notified_at": string | null,"status": Database["public"]['Enums']["registration_status"],"student_age": number | null,"student_grade": string | null,"student_id": string | null,"student_name": string,"user_id": string | null,"workshop_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "city"?: string | null,"coding_experience"?: string | null,"country"?: string | null,"created_at"?: string,"guardian_consent": boolean,"guardian_email": string,"guardian_name": string,"guardian_phone"?: string | null,"id"?: string,"status"?: Database["public"]['Enums']["registration_status"],"student_age"?: number | null,"student_grade"?: string | null,"student_id"?: string | null,"student_name": string,"user_id"?: string | null,"workshop_id": string
+                    "city"?: string | null,"coding_experience"?: string | null,"country"?: string | null,"created_at"?: string,"guardian_consent": boolean,"guardian_email": string,"guardian_name": string,"guardian_phone"?: string | null,"id"?: string,"notified_at"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_age"?: number | null,"student_grade"?: string | null,"student_id"?: string | null,"student_name": string,"user_id"?: string | null,"workshop_id": string
                   }
                   Update: {
-                    "city"?: string | null,"coding_experience"?: string | null,"country"?: string | null,"created_at"?: string,"guardian_consent"?: boolean,"guardian_email"?: string,"guardian_name"?: string,"guardian_phone"?: string | null,"id"?: string,"status"?: Database["public"]['Enums']["registration_status"],"student_age"?: number | null,"student_grade"?: string | null,"student_id"?: string | null,"student_name"?: string,"user_id"?: string | null,"workshop_id"?: string
+                    "city"?: string | null,"coding_experience"?: string | null,"country"?: string | null,"created_at"?: string,"guardian_consent"?: boolean,"guardian_email"?: string,"guardian_name"?: string,"guardian_phone"?: string | null,"id"?: string,"notified_at"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"student_age"?: number | null,"student_grade"?: string | null,"student_id"?: string | null,"student_name"?: string,"user_id"?: string | null,"workshop_id"?: string
                   }
                   Relationships: [
                     {
@@ -315,14 +343,19 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"book_trial":
+{ Args: { "p_child_grade"?: string,"p_email": string,"p_parent_name": string,"p_phone": string,"p_slot_start": string,"p_time_zone"?: string }; Returns: Json
+                           },
 "cancel_enrollment":
 { Args: { "p_enrollment_id": string }; Returns: {
               "activated_at": string | null,
+"approval_notified_at": string | null,
 "batch_id": string,
 "cancelled_at": string | null,
 "completed_at": string | null,
 "id": string,
 "note": string | null,
+"request_notified_at": string | null,
 "requested_at": string,
 "requested_by": string | null,
 "status": Database["public"]['Enums']["enrollment_status"],
@@ -346,12 +379,17 @@ isOneToOne: false
 "register_for_workshop":
 { Args: { "p_city"?: string,"p_coding_experience"?: string,"p_country"?: string,"p_guardian_consent": boolean,"p_guardian_email": string,"p_guardian_name": string,"p_guardian_phone"?: string,"p_student_age"?: number,"p_student_grade"?: string,"p_student_id"?: string,"p_student_name": string,"p_workshop_id": string }; Returns: Json
                            },
+"trial_slot_availability":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "booked": number,"capacity": number,"slot_start": string
+            }[]
+                           },
 "workshop_seats_left":
 { Args: { "p_workshop_id": string }; Returns: number
                            }
           }
           Enums: {
-            "app_role": "parent"|"student"|"instructor"|"admin","attendance_status": "present"|"absent"|"late","batch_status": "draft"|"open"|"running"|"completed"|"cancelled","enrollment_status": "pending"|"active"|"completed"|"cancelled","registration_status": "confirmed"|"waitlisted"|"cancelled","session_status": "scheduled"|"held"|"cancelled","workshop_status": "draft"|"published"|"cancelled"
+            "app_role": "parent"|"student"|"instructor"|"admin","attendance_status": "present"|"absent"|"late","batch_status": "draft"|"open"|"running"|"completed"|"cancelled","enrollment_status": "pending"|"active"|"completed"|"cancelled","registration_status": "confirmed"|"waitlisted"|"cancelled","session_status": "scheduled"|"held"|"cancelled","trial_status": "booked"|"attended"|"no_show"|"cancelled","workshop_status": "draft"|"published"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -467,7 +505,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["parent", "student", "instructor", "admin"],"attendance_status": ["present", "absent", "late"],"batch_status": ["draft", "open", "running", "completed", "cancelled"],"enrollment_status": ["pending", "active", "completed", "cancelled"],"registration_status": ["confirmed", "waitlisted", "cancelled"],"session_status": ["scheduled", "held", "cancelled"],"workshop_status": ["draft", "published", "cancelled"]
+            "app_role": ["parent", "student", "instructor", "admin"],"attendance_status": ["present", "absent", "late"],"batch_status": ["draft", "open", "running", "completed", "cancelled"],"enrollment_status": ["pending", "active", "completed", "cancelled"],"registration_status": ["confirmed", "waitlisted", "cancelled"],"session_status": ["scheduled", "held", "cancelled"],"trial_status": ["booked", "attended", "no_show", "cancelled"],"workshop_status": ["draft", "published", "cancelled"]
           }
         }
 } as const

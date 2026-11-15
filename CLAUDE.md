@@ -27,6 +27,8 @@ npx vitest run tests/db/identity.test.ts   # a single file
 
 `npm run lint` has about 30 pre-existing errors in older files; keep new code clean. `vite build` does not typecheck. TypeScript is loose (`strict: false`, `noImplicitAny: false`, `strictNullChecks: false`).
 
+Edge functions live in `supabase/functions/` and are served by the local stack. They are dependency-free (plain `fetch`, helpers in `_shared/`). After editing one, run `docker restart supabase_edge_runtime_stembee`; the runtime caches the old code otherwise. `supabase/functions/.env` is tracked on purpose and holds fake local test values only (it points email at a fake provider the tests start); real secrets go in the Supabase project's function secrets.
+
 Database tests only ever run against the local stack (`tests/db/global-setup.ts` refuses any other host). To run the app against the local stack, put `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (from `npx supabase status`) in `.env.local`.
 
 ## Backend rebuild in progress

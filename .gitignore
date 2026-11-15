@@ -31,3 +31,6 @@ dist-ssr
 # Supabase local
 supabase/.branches
 supabase/.temp
+
+# Tracked on purpose: fake values for the local test stack only
+!supabase/functions/.env

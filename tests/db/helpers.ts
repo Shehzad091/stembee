@@ -81,3 +81,30 @@ export const sqlAsUser = async <T = Record<string, unknown>>(userId: string, sql
     await client.end();
   }
 };
+
+/** Runs SQL as the database owner. For building fixtures the API cannot create. */
+export const sqlAsOwner = async <T = Record<string, unknown>>(sql: string): Promise<T[]> => {
+  const client = new pg.Client({ connectionString: inject("dbUrl") });
+  await client.connect();
+  try {
+    const result = await client.query(sql);
+    const last = Array.isArray(result) ? result[result.length - 1] : result;
+    return last.rows as T[];
+  } finally {
+    await client.end();
+  }
+};
+
+/** Calls an edge function on the local stack and returns status and JSON body. */
+export const callFunction = async (name: string, body: unknown, token?: string) => {
+  const response = await fetch(`${inject("supabaseUrl")}/functions/v1/${name}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: inject("anonKey"),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+};
