@@ -1,14 +1,15 @@
 import logo from '@/assets/logobottomname.png';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Sun, Moon, Menu, X, ChevronDown, User, LogOut, LayoutDashboard } from 'lucide-react';
+import { Sun, Moon, Menu, X, ChevronDown, User, LogOut, LayoutDashboard, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 
 const Navigation = () => {
   const { theme, toggleTheme } = useTheme();
-  const { user, signOut } = useAuth();
+  const { user, signOut, hasRole } = useAuth();
+  const isAdmin = hasRole('admin');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
 
@@ -157,6 +158,15 @@ const Navigation = () => {
                     <LayoutDashboard className="w-4 h-4" />
                     <span>My Dashboard</span>
                   </Link>
+                  {isAdmin && (
+                    <Link
+                      to="/admin"
+                      className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-foreground hover:bg-orange-50 dark:hover:bg-orange-950/50 hover:text-orange-600 rounded-md transition-colors"
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      <span>Admin</span>
+                    </Link>
+                  )}
                   <button
                     onClick={signOut}
                     className="flex items-center space-x-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md transition-colors text-left"
@@ -274,6 +284,14 @@ const Navigation = () => {
                       My Dashboard
                     </Button>
                   </Link>
+                  {isAdmin && (
+                    <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)}>
+                      <Button variant="outline" className="w-full flex justify-start items-center gap-2">
+                        <ShieldCheck className="w-4 h-4" />
+                        Admin
+                      </Button>
+                    </Link>
+                  )}
                   <Button
                     variant="ghost"
                     className="w-full flex justify-start items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30"

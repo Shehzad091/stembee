@@ -44,6 +44,15 @@ import workshops from '@/pages/workshops';
 import AiKidsWorkshop from '@/pages/AiKidsWorkshop';
 import WorkshopsIndex from '@/pages/WorkshopsIndex';
 import WorkshopDetail from '@/pages/WorkshopDetail';
+import AdminLayout from '@/pages/admin/AdminLayout';
+import AdminOverview from '@/pages/admin/AdminOverview';
+import AdminEnrollments from '@/pages/admin/AdminEnrollments';
+import AdminStudents from '@/pages/admin/AdminStudents';
+import AdminUsers from '@/pages/admin/AdminUsers';
+import AdminCourses from '@/pages/admin/AdminCourses';
+import AdminBatches from '@/pages/admin/AdminBatches';
+import AdminWorkshops from '@/pages/admin/AdminWorkshops';
+import AdminTrials from '@/pages/admin/AdminTrials';
 const queryClient = new QueryClient();
 
 function App() {
@@ -90,6 +99,25 @@ function App() {
     </ProtectedRoute>
   }
 />
+
+                {/* Admin console: the route guard is for navigation; the database decides what an account can do. */}
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<AdminOverview />} />
+                  <Route path="enrollments" element={<AdminEnrollments />} />
+                  <Route path="students" element={<AdminStudents />} />
+                  <Route path="users" element={<AdminUsers />} />
+                  <Route path="courses" element={<AdminCourses />} />
+                  <Route path="batches" element={<AdminBatches />} />
+                  <Route path="workshops" element={<AdminWorkshops />} />
+                  <Route path="trials" element={<AdminTrials />} />
+                </Route>
 
                 {/* Course Routes */}
                 <Route path="/courses/beginner-bee" element={<BeginnerBee />} />
