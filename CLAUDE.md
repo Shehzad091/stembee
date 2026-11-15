@@ -50,6 +50,10 @@ Because the host is static, SPA routing depends on rewrite files: `public/.htacc
 - `src/components/ui/` is generated shadcn-ui (config in `components.json`). Import with the `@/` alias, which maps to `src/`.
 - Design tokens are HSL CSS variables in `src/index.css` (brand tokens plus shadcn semantic tokens, with a `.dark` variant), surfaced through `tailwind.config.ts`. Dark mode is class-based and toggled by `src/contexts/ThemeContext.tsx` (persisted in `localStorage`).
 
+### Dashboards
+
+`/dashboard` (`src/pages/Dashboard.tsx`) picks a dashboard from the user's roles (admin, then instructor, parent, student; `?view=` switches when several are held) and renders one of `src/pages/dashboard/{Parent,Student,Instructor}Dashboard.tsx`, or the admin overview. All data comes from `src/lib/dashboard.ts` under the `["dashboard", ...]` React Query prefix. Nothing is hardcoded: a section with no data shows an empty state, and a parent with no records at all sees only the getting-started checklist. Queries filter by the user's own id as well as relying on RLS, so an admin who is also a parent sees only their own children on the parent view.
+
 ### Admin console
 
 `/admin/*` (pages in `src/pages/admin/`, data access in `src/lib/admin.ts`) is nested under one `ProtectedRoute allowedRoles={['admin']}` in `App.tsx`. It uses the ordinary browser client; it works only because RLS recognises the signed-in user as an admin. Lists share the `["admin", ...]` React Query key prefix, and `useAction` in `shared.tsx` runs a mutation, shows a toast and invalidates that prefix.
