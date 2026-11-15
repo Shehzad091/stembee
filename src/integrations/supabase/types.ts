@@ -5,7 +5,33 @@ export type Database = {
   
   "public": {
           Tables: {
-            "batches": {
+            "attendance": {
+                  Row: {
+                    "id": string,"marked_at": string,"marked_by": string | null,"note": string | null,"session_id": string,"status": Database["public"]['Enums']["attendance_status"],"student_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"marked_at"?: string,"marked_by"?: string | null,"note"?: string | null,"session_id": string,"status": Database["public"]['Enums']["attendance_status"],"student_id": string
+                  }
+                  Update: {
+                    "id"?: string,"marked_at"?: string,"marked_by"?: string | null,"note"?: string | null,"session_id"?: string,"status"?: Database["public"]['Enums']["attendance_status"],"student_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "class_sessions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"batches": {
                   Row: {
                     "capacity": number | null,"course_id": string,"created_at": string,"days_of_week": (number)[] | null,"duration_minutes": number | null,"end_date": string | null,"id": string,"instructor_id": string | null,"name": string,"start_date": string | null,"start_time": string | null,"status": Database["public"]['Enums']["batch_status"],"time_zone": string,"total_classes": number,"updated_at": string
                   }
@@ -28,6 +54,32 @@ isOneToOne: false
       columns: ["instructor_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"class_sessions": {
+                  Row: {
+                    "batch_id": string,"created_at": string,"duration_minutes": number | null,"id": string,"meeting_url": string | null,"session_number": number,"starts_at": string,"status": Database["public"]['Enums']["session_status"],"topic": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_id": string,"created_at"?: string,"duration_minutes"?: number | null,"id"?: string,"meeting_url"?: string | null,"session_number": number,"starts_at": string,"status"?: Database["public"]['Enums']["session_status"],"topic"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "batch_id"?: string,"created_at"?: string,"duration_minutes"?: number | null,"id"?: string,"meeting_url"?: string | null,"session_number"?: number,"starts_at"?: string,"status"?: Database["public"]['Enums']["session_status"],"topic"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "class_sessions_batch_id_fkey"
+      columns: ["batch_id"]
+isOneToOne: false
+      referencedRelation: "batch_catalog"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "class_sessions_batch_id_fkey"
+      columns: ["batch_id"]
+isOneToOne: false
+      referencedRelation: "batches"
       referencedColumns: ["id"]
     }
                   ]
@@ -162,6 +214,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"student_course_progress": {
+                  Row: {
+                    "batch_id": string,"batch_name": string,"classes_absent": number | null,"classes_attended": number | null,"classes_held": number | null,"classes_late": number | null,"classes_remaining": number | null,"course_id": string,"course_title": string,"enrollment_id": string,"status": Database["public"]['Enums']["enrollment_status"],"student_id": string,"total_classes": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "batches_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "enrollments_batch_id_fkey"
+      columns: ["batch_id"]
+isOneToOne: false
+      referencedRelation: "batch_catalog"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "enrollments_batch_id_fkey"
+      columns: ["batch_id"]
+isOneToOne: false
+      referencedRelation: "batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "enrollments_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
@@ -203,10 +287,13 @@ isOneToOne: false
         to: "enrollments"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"generate_sessions":
+{ Args: { "p_batch_id": string }; Returns: number
+                           }
           }
           Enums: {
-            "app_role": "parent"|"student"|"instructor"|"admin","batch_status": "draft"|"open"|"running"|"completed"|"cancelled","enrollment_status": "pending"|"active"|"completed"|"cancelled"
+            "app_role": "parent"|"student"|"instructor"|"admin","attendance_status": "present"|"absent"|"late","batch_status": "draft"|"open"|"running"|"completed"|"cancelled","enrollment_status": "pending"|"active"|"completed"|"cancelled","session_status": "scheduled"|"held"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -322,7 +409,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["parent", "student", "instructor", "admin"],"batch_status": ["draft", "open", "running", "completed", "cancelled"],"enrollment_status": ["pending", "active", "completed", "cancelled"]
+            "app_role": ["parent", "student", "instructor", "admin"],"attendance_status": ["present", "absent", "late"],"batch_status": ["draft", "open", "running", "completed", "cancelled"],"enrollment_status": ["pending", "active", "completed", "cancelled"],"session_status": ["scheduled", "held", "cancelled"]
           }
         }
 } as const
