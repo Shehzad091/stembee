@@ -1,6 +1,6 @@
 # Proposed Database Schema
 
-Status: **proposal, not applied.** Target is the Supabase project that `AuthContext` uses (`src/integrations/supabase/client.ts`). Everything here would be created as versioned SQL migrations in `supabase/migrations/`.
+Status: **built and tested locally; not yet applied to the live project.** The migrations in `supabase/migrations/` are the source of truth. Target is the Supabase project that `AuthContext` uses (`src/integrations/supabase/client.ts`). Differences from the original proposal are listed under "As built" at the end.
 
 ## Design rules
 
@@ -373,3 +373,20 @@ These hold the only copies of secret keys, as Supabase function secrets.
 | `courses` (other project) | Recreated here with `slug`, `is_published`, `default_total_classes`. Seeded from the nine live course pages, not the old sample rows. `teacher_name` moves to `batches.instructor_id`. |
 | `trial_requests` (other project, unused) | Dropped. Its purpose is covered by `trial_bookings` (trial class) and `enrollments` with status `pending` (course interest). Any real rows are exported for the admin first. |
 | `trial_bookings` (this project) | Existing rows copied into the new shape (`date` + `time_slot` text parsed into `slot_start`), then the old table and its public-select policy are dropped. |
+
+## As built
+
+Differences between this document's original proposal and the migrations:
+
+- **`trial_settings`** (new table, one row): slot times (UTC), capacity per slot, minimum notice hours and how many days ahead bookings open. Readable by everyone, editable by an admin. `book_trial()` validates against it.
+- **`trial_bookings`**: the booking limit per email (two upcoming) is enforced in `book_trial()`. The old table is renamed `trial_bookings_legacy`, closed to the browser, and kept; readable rows are copied across by `private.import_legacy_trial_bookings()`.
+- **Notification columns**: `trial_bookings.notified_at`, `workshop_registrations.notified_at`, `enrollments.request_notified_at` and `enrollments.approval_notified_at` record that an email was sent, so each goes out once.
+- **`notify` is called by the browser**, not by a database webhook. It accepts only a record kind and id.
+- **`claim_guest_records()`** attaches workshop registrations and trial bookings made as a guest to an account with the same confirmed email. The dashboard calls it on load.
+- **`workshop_registrations`**: uniqueness applies to live registrations only (a cancelled one can be re-registered), and one guardian email is limited to five registrations per workshop. Instructors have no access to registrations.
+- **`attendance`**: an instructor can mark from one hour before the class until 7 days after; outside that only an admin can. `marked_by` is set by the database.
+- **`enrollments`**: a non-admin can request a place only in a batch whose status is `open`.
+- **`student_course_progress`** also has `course_title`, `batch_name` and `classes_late`.
+- **`profiles`** and **`students`**: editable columns are limited by column grants rather than triggers, except `students.user_id`, which a trigger reserves for admins.
+- **`add_child()`** limits a parent to 10 children.
+- **`beebot-chat`** was not moved; BeeBot still uses the older Supabase project.

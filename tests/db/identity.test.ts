@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { adminClient, anonClient, createUser, deleteCreatedUsers, type TestUser } from "./helpers";
+import { adminClient, anonClient, createUser, deleteCreatedUsers, sqlAsOwner, type TestUser } from "./helpers";
 
 let alice: TestUser;
 let bob: TestUser;
@@ -146,5 +146,29 @@ describe("user_roles", () => {
     if (others.length > 0) {
       await service.from("user_roles").insert(others.map((user_id) => ({ user_id, role: "admin" })));
     }
+  });
+});
+
+describe("accounts that existed before the rebuild", () => {
+  it("get a profile and the parent role from the backfill, without touching anyone else", async () => {
+    const old = await createUser("old-account");
+    const instructor = await createUser("old-instructor");
+    // Put both accounts in the state an old account is in: no profile, no role.
+    await sqlAsOwner(`delete from public.user_roles where user_id in ('${old.id}', '${instructor.id}')`);
+    await sqlAsOwner(`delete from public.profiles where id = '${old.id}'`);
+    await adminClient().from("user_roles").insert({ user_id: instructor.id, role: "instructor" });
+
+    const [{ created }] = await sqlAsOwner<{ created: number }>("select private.backfill_profiles() as created");
+    expect(created).toBe(1);
+
+    const profile = await old.client.from("profiles").select("full_name, email").single();
+    expect(profile.data).toEqual({ full_name: "Test old-account", email: old.email });
+    expect(await rolesOf(old.id)).toEqual(["parent"]);
+
+    // An account that already had a role keeps exactly that role.
+    expect(await rolesOf(instructor.id)).toEqual(["instructor"]);
+    // Running it again changes nothing.
+    const [{ created: again }] = await sqlAsOwner<{ created: number }>("select private.backfill_profiles() as created");
+    expect(again).toBe(0);
   });
 });

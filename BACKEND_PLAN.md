@@ -1,6 +1,6 @@
 # Backend Rebuild Plan
 
-Status: **awaiting approval. No code has been written or changed.** Schema detail is in `SCHEMA.md`; the earlier findings are in `BACKEND_AUDIT.md`.
+Status: **built.** All phases (0 to 11) are complete on the `parent-portal` branch and nothing has been deployed. `GO_LIVE.md` lists what remains to go live. Schema detail is in `SCHEMA.md`; the earlier findings are in `BACKEND_AUDIT.md`. Where the build differs from this plan, `SCHEMA.md` has an "As built" section.
 
 All work happens on the `parent-portal` branch. Nothing is pushed to `main`.
 

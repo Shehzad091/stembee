@@ -1,5 +1,7 @@
 # Backend Audit
 
+> **Historical.** This describes the backend as it was *before* the rebuild. The problems listed here have since been addressed on the `parent-portal` branch; see `SCHEMA.md` for the current design and `GO_LIVE.md` for deployment. One item is still open and needs the owner: rotating the two keys that were committed in `.env`.
+
 Audit of the backend as it exists in this repository on branch `parent-portal`. No code was changed.
 
 **Scope limit:** this is a read of the repository only. The repo contains no migrations, no SQL files and no edge-function source, so the live Supabase schema, RLS policies and deployed functions could not be inspected. Everything about tables and policies below comes from `SUPABASE_SETUP.md` and from what the code queries; whether the live projects match is unverified.

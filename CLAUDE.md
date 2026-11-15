@@ -4,17 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Marketing and student site for STEMbee (kids' coding/robotics school). Vite + React 18 + TypeScript SPA scaffolded by Lovable, using shadcn-ui, Tailwind and Supabase. A small Node API lives in `server/`.
+Marketing site and student record system for STEMbee (kids' coding/robotics school). Vite + React 18 + TypeScript SPA scaffolded by Lovable, using shadcn-ui and Tailwind. The backend is Supabase only: Postgres with row-level security, database functions, and two edge functions. There is no server of our own; the site is deployed as static files.
 
 ## Commands
 
 ```bash
 npm install --legacy-peer-deps   # the flag CI uses
-npm run dev                      # Vite dev server on port 8080; proxies /api to 127.0.0.1:4000
-npm run server                   # API server (server/index.js) on port 4000
+npm run dev                      # Vite dev server on port 8080
 npm run build                    # production build to dist/
 npm run lint                     # eslint (only *.ts / *.tsx are linted)
-node server/test-resend-email.js # manual Resend email check
 npm run typecheck                # tsc over src/
 npm run db:start                 # local Supabase stack in Docker (start dockerd first if it is not running)
 npm run db:reset                 # re-apply every migration to the local database
@@ -31,13 +29,19 @@ Edge functions live in `supabase/functions/` and are served by the local stack. 
 
 Database tests only ever run against the local stack (`tests/db/global-setup.ts` refuses any other host). To run the app against the local stack, put `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (from `npx supabase status`) in `.env.local`.
 
-## Backend rebuild in progress
+## Backend rules
 
-The backend is being rebuilt on Supabase in phases; `BACKEND_PLAN.md` is the plan and `SCHEMA.md` the target schema. Schema changes go in `supabase/migrations/` as SQL, each with tests in `tests/db/`. Rules that hold throughout: RLS on every table with default deny, roles read only from `user_roles` via the `private.*` helper functions, and the service-role key never in `src/` or a `VITE_` variable. Never push to `main`; never apply migrations to the live project without the owner's approval.
+The schema lives in `supabase/migrations/` as SQL; `SCHEMA.md` describes it and `GO_LIVE.md` is the deployment checklist. Every schema change is a new migration with tests in `tests/db/`. Rules that hold throughout:
+
+- RLS is enabled and forced on every table, with default deny. New tables get no privileges for `anon`/`authenticated` until a migration grants them.
+- Roles (`parent`, `student`, `instructor`, `admin`) are read only from `user_roles`, through the `private.*` helper functions (`is_admin`, `is_parent_of`, `teaches_batch`, ...). Nothing trusts a role sent by the browser.
+- Limits (workshop seats, trial slot capacity, batch capacity, one attendance record per student per session) are enforced by triggers, so they hold on every write path. Tables that must only be written through a function (`workshop_registrations`, `trial_bookings`) have no INSERT grant.
+- The service-role key never appears in `src/` or a `VITE_` variable. It exists only as an edge-function secret and in local test setup.
+- Never push to `main`; never apply migrations to the live project without the owner's approval.
 
 ## Deployment
 
-Pushing to `main` triggers `.github/workflows/deploy.yml`, which builds and FTP-uploads `dist/` to the live shared host's web root. Any push to `main` goes to production, and only the static frontend is deployed — the `server/` API is not.
+Pushing to `main` triggers `.github/workflows/deploy.yml`, which builds and FTP-uploads `dist/` to the live shared host's web root. Any push to `main` goes to production. Only the static frontend is deployed this way; migrations and edge functions are deployed separately with the Supabase CLI (see `GO_LIVE.md`).
 
 Because the host is static, SPA routing depends on rewrite files: `public/.htaccess` (the live host; also emitted by a custom plugin in `vite.config.ts`), plus `public/_redirects`, `netlify.toml` and `vercel.json` for other hosts.
 
@@ -58,12 +62,21 @@ Because the host is static, SPA routing depends on rewrite files: `public/.htacc
 
 `/admin/*` (pages in `src/pages/admin/`, data access in `src/lib/admin.ts`) is nested under one `ProtectedRoute allowedRoles={['admin']}` in `App.tsx`. It uses the ordinary browser client; it works only because RLS recognises the signed-in user as an admin. Lists share the `["admin", ...]` React Query key prefix, and `useAction` in `shared.tsx` runs a mutation, shows a toast and invalidates that prefix.
 
-### Two Supabase clients, two projects
+### Supabase clients
 
-- `src/integrations/supabase/client.ts` — used by `AuthContext` for auth (email/password and Google OAuth). `ProtectedRoute` gates `/dashboard` on it.
-- `src/lib/supabase.ts` — a different Supabase project, used by `useCourses`, `useTrialRequest` and `useBeeBot` (tables `courses`, `trial_requests`; edge functions `send-trial-email`, `beebot-chat`).
+- `src/integrations/supabase/client.ts` is the client for everything: auth (`AuthContext`), data, RPCs and edge functions. `types.ts` beside it is generated (`npm run db:types`).
+- `src/lib/supabase.ts` is a legacy client for a second, older Supabase project. Only BeeBot (`useBeeBot`, the `/beebot` page) still uses it. Do not add new uses.
 
-Check which client a file imports before changing data or auth code. `SUPABASE_SETUP.md` documents the table schemas, RLS policies and edge functions.
+`AuthContext` exposes `user`, `roles`, `hasRole`, `signIn`, `signUp`, `signInWithGoogle`, `sendPasswordReset`, `updatePassword`, `signOut`. `ProtectedRoute` takes an optional `allowedRoles`; it is navigation only, since access is decided by RLS.
+
+### Data access
+
+Pages do not call Supabase directly; they go through `src/lib/`: `dashboard.ts` (the signed-in user's own data), `admin.ts` (admin console), `workshops.ts` (public workshops, registration, `sendNotification`), `trialSlots.ts` (trial slots and booking).
+
+### Edge functions
+
+- `notify` sends the confirmation email (parent plus an admin copy) for a trial booking, workshop registration, enrollment request or enrollment approval. The browser calls it with only a kind and a record id after a successful write; content and recipient come from the database, and each email is sent once (`*_notified_at` columns).
+- `admin-invite-user` creates an account by email invitation; it verifies the caller's token and admin role itself.
 
 ### Forms
 
@@ -71,18 +84,12 @@ Check which client a file imports before changing data or auth code. `SUPABASE_S
 - Contact and services enquiries still post directly to Formspree.
 - `/workshops` lists workshops from the `workshops` table. A workshop without its own designed page is served by `/workshops/:slug`.
 
-### `server/` API
-
-`server/index.js` is a plain `node:http` server (Express is a dependency but unused) with hand-rolled routing: `/api/health`, `/api/book-demo`, `/api/bookings/trial` (a duplicate of book-demo), and `/api/admin/bookings` (unauthenticated). It writes to the Supabase `trial_bookings` table with the service-role key and sends email via Resend (`server/services/email.js`). It needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` or it exits on start; other variables are listed in `.env.example`.
-
-Parts of `server/` are not wired up: `routes/booking.js` and `services1/*` are empty, and `auth/studentTokens.js`, `data/students.js` and `data/quizzes.js` are not imported by `index.js`.
-
 ### Quizzes
 
-`src/pages/Quizzes.tsx` calls `/api/quizzes*`, which the server does not implement, so it always falls back to "offline mode": it loads `public/data/quizzes.json` and scores in the browser. Edit quiz content in that JSON file (`server/data/quizzes.js` is an unused copy).
+`src/pages/Quizzes.tsx` loads `public/data/quizzes.json` (which includes the answers) and scores in the browser. Nothing is recorded. Edit quiz content in that JSON file.
 
 ## Repo notes
 
-- `.env` is no longer tracked, but it is still in git history with real server credentials. Do not print or copy its values; `.env.example` shows the variable names.
+- `.env` is no longer tracked, but it is still in git history with real server credentials. Do not print or copy its values. The keys in it must be rotated before go-live.
 - `dist.zip` (about 80 MB) is a committed build artifact; do not read or regenerate it.
 - Both `package-lock.json` and `bun.lockb` exist; CI uses npm.

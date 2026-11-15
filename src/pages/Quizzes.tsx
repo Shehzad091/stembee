@@ -54,8 +54,8 @@ type SubmissionResult = {
 };
 
 type QuizScreen = 'catalog' | 'playing' | 'result';
-const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
-const apiUrl = (path: string) => `${API_BASE}${path}`;
+// Quiz content, including the answers, lives in public/data/quizzes.json and is
+// scored in the browser. These are practice quizzes; nothing is recorded.
 type OfflineQuiz = QuizSummary & {
   questions: Required<QuizQuestion>[];
 };
@@ -73,7 +73,6 @@ const Quizzes = () => {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<SubmissionResult | null>(null);
-  const [offlineMode, setOfflineMode] = useState(false);
   const [offlineQuizzes, setOfflineQuizzes] = useState<OfflineQuiz[]>([]);
 
   const totalQuestions = activeQuiz?.questions.length ?? 0;
@@ -90,17 +89,12 @@ const Quizzes = () => {
       setCatalogLoading(true);
       setCatalogError(null);
       try {
-        const response = await fetch(apiUrl('/api/quizzes'));
-        if (!response.ok) throw new Error('Unable to load quizzes');
-        const payload = (await response.json()) as { quizzes: QuizSummary[] };
-        setQuizzes(payload.quizzes);
-        setOfflineMode(false);
-      } catch (error) {
-        try {
-          const fallbackResponse = await fetch('/data/quizzes.json');
-          if (!fallbackResponse.ok) throw new Error('Fallback data unavailable');
-          const fallbackPayload = (await fallbackResponse.json()) as { quizzes: OfflineQuiz[] };
-          const summary = fallbackPayload.quizzes.map((quiz) => ({
+        const response = await fetch('/data/quizzes.json');
+        if (!response.ok) throw new Error('Quiz data unavailable');
+        const payload = (await response.json()) as { quizzes: OfflineQuiz[] };
+        setOfflineQuizzes(payload.quizzes);
+        setQuizzes(
+          payload.quizzes.map((quiz) => ({
             id: quiz.id,
             title: quiz.title,
             description: quiz.description,
@@ -111,16 +105,10 @@ const Quizzes = () => {
             accent: quiz.accent,
             thumbnail: quiz.thumbnail,
             questionCount: quiz.questions.length,
-          }));
-          setOfflineQuizzes(fallbackPayload.quizzes);
-          setQuizzes(summary);
-          setOfflineMode(true);
-        
-        } catch {
-          setCatalogError(
-            `Quiz service is unreachable. Start backend with "npm run server". ${error instanceof Error ? `Details: ${error.message}` : ''}`.trim(),
-          );
-        }
+          })),
+        );
+      } catch {
+        setCatalogError('We could not load the quizzes. Please refresh the page.');
       } finally {
         setCatalogLoading(false);
       }
@@ -129,40 +117,19 @@ const Quizzes = () => {
     loadCatalog();
   }, []);
 
-  const startQuiz = async (quizId: string) => {
-    setLoadingQuizId(quizId);
+  const startQuiz = (quizId: string) => {
     setCatalogError(null);
-    if (offlineMode) {
-      const localQuiz = offlineQuizzes.find((quiz) => quiz.id === quizId);
-      if (!localQuiz) {
-        setCatalogError('Unable to start this quiz in offline mode.');
-        setLoadingQuizId(null);
-        return;
-      }
-      setActiveQuiz(localQuiz);
-      setCurrentQuestion(0);
-      setAnswers(new Array(localQuiz.questions.length).fill(-1));
-      setSelectedOption(null);
-      setResult(null);
-      setScreen('playing');
-      setLoadingQuizId(null);
+    const localQuiz = offlineQuizzes.find((quiz) => quiz.id === quizId);
+    if (!localQuiz) {
+      setCatalogError('Unable to start this quiz.');
       return;
     }
-    try {
-      const response = await fetch(apiUrl(`/api/quizzes/${quizId}`));
-      if (!response.ok) throw new Error('Unable to start this quiz');
-      const payload = (await response.json()) as { quiz: QuizDetail };
-      setActiveQuiz(payload.quiz);
-      setCurrentQuestion(0);
-      setAnswers(new Array(payload.quiz.questions.length).fill(-1));
-      setSelectedOption(null);
-      setResult(null);
-      setScreen('playing');
-    } catch (error) {
-      setCatalogError(error instanceof Error ? error.message : 'Unable to start this quiz');
-    } finally {
-      setLoadingQuizId(null);
-    }
+    setActiveQuiz(localQuiz);
+    setCurrentQuestion(0);
+    setAnswers(new Array(localQuiz.questions.length).fill(-1));
+    setSelectedOption(null);
+    setResult(null);
+    setScreen('playing');
   };
 
   const backToCatalog = () => {
@@ -188,68 +155,44 @@ const Quizzes = () => {
       return;
     }
 
-    if (offlineMode) {
-      const localQuiz = offlineQuizzes.find((quiz) => quiz.id === activeQuiz.id);
-      if (!localQuiz) {
-        setCatalogError('Unable to submit in offline mode.');
-        setScreen('catalog');
-        return;
-      }
-      let localScore = 0;
-      const localResults: SubmissionResultItem[] = localQuiz.questions.map((question, index) => {
-        const selectedIndex = Number.isInteger(nextAnswers[index]) ? nextAnswers[index] : -1;
-        const isCorrect = selectedIndex === question.answerIndex;
-        if (isCorrect) {
-          localScore += 1;
-        }
-        return {
-          questionNumber: index + 1,
-          question: question.question,
-          options: question.options,
-          selectedIndex,
-          selectedOption: selectedIndex >= 0 ? question.options[selectedIndex] : 'Not answered',
-          correctIndex: question.answerIndex,
-          correctOption: question.options[question.answerIndex],
-          isCorrect,
-          solution: question.solution,
-        };
-      });
-      setResult({
-        quizId: localQuiz.id,
-        score: localScore,
-        totalQuestions: localQuiz.questions.length,
-        points: localScore * 100,
-        accuracy: Math.round((localScore / localQuiz.questions.length) * 100),
-        playedAt: new Date().toISOString(),
-        results: localResults,
-      });
-      setScreen('result');
-      setQuizzes((prev) =>
-        prev.map((quiz) => (quiz.id === localQuiz.id ? { ...quiz, plays: quiz.plays + 1 } : quiz)),
-      );
+    const localQuiz = offlineQuizzes.find((quiz) => quiz.id === activeQuiz.id);
+    if (!localQuiz) {
+      setCatalogError('Unable to submit this quiz.');
+      setScreen('catalog');
       return;
     }
-
-    setIsSubmitting(true);
-    try {
-      const response = await fetch(apiUrl(`/api/quizzes/${activeQuiz.id}/submit`), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers: nextAnswers }),
-      });
-      if (!response.ok) throw new Error('Unable to submit quiz');
-      const submission = (await response.json()) as SubmissionResult;
-      setResult(submission);
-      setScreen('result');
-      setQuizzes((prev) =>
-        prev.map((quiz) => (quiz.id === submission.quizId ? { ...quiz, plays: quiz.plays + 1 } : quiz)),
-      );
-    } catch {
-      setCatalogError('Unable to submit quiz right now.');
-      setScreen('catalog');
-    } finally {
-      setIsSubmitting(false);
-    }
+    let localScore = 0;
+    const localResults: SubmissionResultItem[] = localQuiz.questions.map((question, index) => {
+      const selectedIndex = Number.isInteger(nextAnswers[index]) ? nextAnswers[index] : -1;
+      const isCorrect = selectedIndex === question.answerIndex;
+      if (isCorrect) {
+        localScore += 1;
+      }
+      return {
+        questionNumber: index + 1,
+        question: question.question,
+        options: question.options,
+        selectedIndex,
+        selectedOption: selectedIndex >= 0 ? question.options[selectedIndex] : 'Not answered',
+        correctIndex: question.answerIndex,
+        correctOption: question.options[question.answerIndex],
+        isCorrect,
+        solution: question.solution,
+      };
+    });
+    setResult({
+      quizId: localQuiz.id,
+      score: localScore,
+      totalQuestions: localQuiz.questions.length,
+      points: localScore * 100,
+      accuracy: Math.round((localScore / localQuiz.questions.length) * 100),
+      playedAt: new Date().toISOString(),
+      results: localResults,
+    });
+    setScreen('result');
+    setQuizzes((prev) =>
+      prev.map((quiz) => (quiz.id === localQuiz.id ? { ...quiz, plays: quiz.plays + 1 } : quiz)),
+    );
   };
 
   const goToQuestion = (index: number) => {
