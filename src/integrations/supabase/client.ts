@@ -4,8 +4,12 @@ import type { Database } from './types';
 // The publishable key is safe to ship: row-level security decides what it can do.
 // Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local to point
 // the app at the local stack (`npm run db:start`) instead of the live project.
-const SUPABASE_URL =
-  import.meta.env.VITE_SUPABASE_URL ?? "https://hlnhtytyoltxdmyubelr.supabase.co";
+// A value starting with "/" is a path on this site, for a dev server that proxies
+// Supabase (used when previewing the local stack from another device).
+const configuredUrl: string | undefined = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_URL = configuredUrl?.startsWith("/")
+  ? `${window.location.origin}${configuredUrl}`
+  : configuredUrl ?? "https://hlnhtytyoltxdmyubelr.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY =
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_k7RB6NfHXnNEviJhyWYmtg___lsFKS2";
 
