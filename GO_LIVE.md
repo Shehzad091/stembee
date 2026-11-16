@@ -12,12 +12,17 @@ Everything on the `parent-portal` branch is built and tested against a local dat
 
 ## 1. Rotate the two leaked keys
 
-The old `.env` file is still in the repository's history with a Supabase service-role key and a Resend API key.
+The old `.env` file is still in the repository's history with a Supabase service-role key and a Resend API key. The leaked Supabase key is an old-style (JWT) key. Those cannot be revoked one at a time; they are switched off as a group. The website uses the newer publishable key, so switching them off does not affect it.
 
-- Supabase dashboard → Project Settings → API keys: create a new secret key and revoke the old service-role key.
-- Resend dashboard → API Keys: create a new key and delete the old one.
+In the Supabase dashboard, Project Settings → API Keys:
 
-Keep the new Resend key for step 5. Do not put either key in any file in this repository.
+1. Check that a publishable key (`sb_publishable_...`) exists. The website already uses it.
+2. Create a new secret key named `edge-functions`. Keep it for step 5.
+3. On the Legacy API keys tab, disable the JWT-based API keys. This kills the leaked key.
+
+In the Resend dashboard, API Keys: create a new key with sending access (keep it for step 5) and delete the old one.
+
+Do not put either new key in any file in this repository.
 
 ## 2. Back up the live database
 
@@ -60,10 +65,10 @@ What this does to existing data:
 ## 5. Set the email secrets
 
 ```bash
-npx supabase secrets set RESEND_API_KEY=<new Resend key> FROM_EMAIL=<sender address> FROM_NAME=STEMbee ADMIN_NOTIFY_EMAIL=<where admin copies go> ZOOM_LINK=<trial class Zoom link> SITE_URL=https://thestembee.com
+npx supabase secrets set STEMBEE_SECRET_KEY=<new Supabase secret key from step 1> RESEND_API_KEY=<new Resend key> FROM_EMAIL=<sender address> FROM_NAME=STEMbee ADMIN_NOTIFY_EMAIL=<where admin copies go> ZOOM_LINK=<trial class Zoom link> SITE_URL=https://thestembee.com
 ```
 
-`FROM_EMAIL` must be on a domain you have verified in Resend. Until the domain is verified, Resend delivers only to your own address and parents will not receive anything.
+`STEMBEE_SECRET_KEY` is what lets the two functions read the database now that the old keys are off; without it, emails and invitations fail. `FROM_EMAIL` must be on a domain you have verified in Resend. Until the domain is verified, Resend delivers only to your own address and parents will not receive anything.
 
 ## 6. Deploy the two functions
 

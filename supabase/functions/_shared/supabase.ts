@@ -1,15 +1,29 @@
 // A very small client for the project's own REST and Auth APIs, used with the
-// service-role key. Written with plain fetch so the functions have no
+// project's secret key. Written with plain fetch so the functions have no
 // third-party dependencies to download or keep up to date.
 
 const env = (name: string) => Deno.env.get(name) ?? "";
 
-const serviceHeaders = (extra: Record<string, string> = {}) => ({
-  apikey: env("SUPABASE_SERVICE_ROLE_KEY"),
-  Authorization: `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`,
-  "Content-Type": "application/json",
-  ...extra,
-});
+/**
+ * The key that lets these functions bypass row-level security.
+ * STEMBEE_SECRET_KEY is a new-style secret key (sb_secret_...) set with
+ * `supabase secrets set`; it keeps working after the old JWT-based keys are
+ * disabled. SUPABASE_SERVICE_ROLE_KEY, which Supabase provides automatically,
+ * is the fallback.
+ */
+const secretKey = () => env("STEMBEE_SECRET_KEY") || env("SUPABASE_SERVICE_ROLE_KEY");
+
+// A new-style key goes in the apikey header only; an old JWT key also goes in
+// Authorization.
+const serviceHeaders = (extra: Record<string, string> = {}) => {
+  const key = secretKey();
+  return {
+    apikey: key,
+    ...(key.startsWith("sb_") ? {} : { Authorization: `Bearer ${key}` }),
+    "Content-Type": "application/json",
+    ...extra,
+  };
+};
 
 const call = async (path: string, init: RequestInit) => {
   const response = await fetch(`${env("SUPABASE_URL")}${path}`, init);
@@ -65,7 +79,7 @@ export const auth = {
     try {
       return await call("/auth/v1/user", {
         method: "GET",
-        headers: { apikey: env("SUPABASE_SERVICE_ROLE_KEY"), Authorization: `Bearer ${token}` },
+        headers: { apikey: secretKey(), Authorization: `Bearer ${token}` },
       });
     } catch {
       return null;
