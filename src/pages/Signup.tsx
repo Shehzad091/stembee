@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { GOOGLE_SIGN_IN_ENABLED, useAuth } from "@/contexts/AuthContext";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -108,9 +108,11 @@ export default function Signup() {
                 <Button type="submit" className="w-full" disabled={submitting}>
                   {submitting ? "Creating account..." : "Create account"}
                 </Button>
-                <Button type="button" variant="outline" className="w-full" onClick={signInWithGoogle}>
-                  Continue with Google
-                </Button>
+                {GOOGLE_SIGN_IN_ENABLED && (
+                  <Button type="button" variant="outline" className="w-full" onClick={signInWithGoogle}>
+                    Continue with Google
+                  </Button>
+                )}
               </form>
 
               <p className="mt-6 text-center text-sm text-muted-foreground">

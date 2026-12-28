@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { GOOGLE_SIGN_IN_ENABLED, useAuth } from "@/contexts/AuthContext";
 import { Mail, Lock, ArrowRight, Quote } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
@@ -134,6 +134,8 @@ const Login = () => {
                 {!loading && <ArrowRight className="ml-2 w-4 h-4" />}
               </button>
 
+              {GOOGLE_SIGN_IN_ENABLED && (
+                <>
               {/* Divider */}
               <div className="relative my-6">
                 <div className="absolute inset-0 flex items-center">
@@ -171,6 +173,8 @@ const Login = () => {
                 </svg>
                 Sign in with Google
               </button>
+                </>
+              )}
             </form>
 
             {/* Create Account Link */}
