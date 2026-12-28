@@ -8,7 +8,7 @@ Everything on the `parent-portal` branch is built and tested against a local dat
 
 - You need Node, and the project checked out on the `parent-portal` branch with `npm install --legacy-peer-deps` done.
 - Pick a quiet time. Steps 3 to 8 take about half an hour.
-- The live project is the one `src/integrations/supabase/client.ts` points at (reference `hlnhtytyoltxdmyubelr`).
+- The live project is the one `src/integrations/supabase/client.ts` points at (reference `qisubiofbwwlagzabwuv`, created December 2026 to replace the original project, whose account could not be recovered).
 
 ## 1. Rotate the two leaked keys
 
@@ -35,7 +35,7 @@ npx supabase login
 ```
 
 ```bash
-npx supabase link --project-ref hlnhtytyoltxdmyubelr
+npx supabase link --project-ref qisubiofbwwlagzabwuv
 ```
 
 If it warns that the database version differs from `supabase/config.toml`, change `major_version` there to match and tell whoever maintains the code.

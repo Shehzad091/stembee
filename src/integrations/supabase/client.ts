@@ -9,9 +9,9 @@ import type { Database } from './types';
 const configuredUrl: string | undefined = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_URL = configuredUrl?.startsWith("/")
   ? `${window.location.origin}${configuredUrl}`
-  : configuredUrl ?? "https://hlnhtytyoltxdmyubelr.supabase.co";
+  : configuredUrl ?? "https://qisubiofbwwlagzabwuv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_k7RB6NfHXnNEviJhyWYmtg___lsFKS2";
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_fGfjARNFkPreRlSCGi8a2A_AG3QI7tR";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
