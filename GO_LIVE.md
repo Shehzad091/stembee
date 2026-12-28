@@ -1,5 +1,7 @@
 # Go-live checklist
 
+> **Progress (28 December 2026).** Because the original Supabase account could not be recovered, the backend was set up in a new project, `qisubiofbwwlagzabwuv`, through the Supabase Management API rather than the CLI. Done: all migrations applied and recorded, both functions deployed, function secrets and login settings configured, Resend connected for booking emails and for sign-up and password-reset emails. Remaining: Resend domain verification (DNS records added at HostFast, waiting on cache expiry), the first admin (`thestembee@gmail.com`, after signing up on the published site), a Zoom link (later), and the merge to `main`. Google sign-in is hidden until a Google OAuth client is configured.
+
 Everything on the `parent-portal` branch is built and tested against a local database only. Nothing has been applied to the live Supabase project and nothing has been merged to `main`.
 
 **Do the steps in this order.** The trial booking page, the workshop pages and the dashboard on this branch depend on the new database. If the branch is merged before steps 1 to 7 are done, those pages will show "unavailable" on the live site.
@@ -48,7 +50,7 @@ See what would run, without changing anything:
 npx supabase db push --dry-run
 ```
 
-It should list seven migrations, `20261114000100` to `20261114000700`. Then apply them:
+It should list eight migrations, `20261114000100` to `20261228000100`. Then apply them:
 
 ```bash
 npx supabase db push
