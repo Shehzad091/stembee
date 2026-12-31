@@ -6,10 +6,11 @@ import type { Database } from '@/integrations/supabase/types';
 export type AppRole = Database['public']['Enums']['app_role'];
 
 /**
- * Google sign-in needs a Google OAuth client configured in the Supabase
- * project. Set VITE_GOOGLE_SIGN_IN=true once it is, to show the buttons.
+ * Google sign-in is configured in the live Supabase project (Authentication →
+ * Providers → Google). Set VITE_GOOGLE_SIGN_IN=false to hide the buttons, for
+ * example on a local stack without a Google client.
  */
-export const GOOGLE_SIGN_IN_ENABLED = import.meta.env.VITE_GOOGLE_SIGN_IN === 'true';
+export const GOOGLE_SIGN_IN_ENABLED = import.meta.env.VITE_GOOGLE_SIGN_IN !== 'false';
 
 // We map Supabase's user data to a clean StudentUser object for your app
 export type StudentUser = {
