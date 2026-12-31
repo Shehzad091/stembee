@@ -24,6 +24,8 @@ import ResetPassword from '@/pages/ResetPassword';
 import Dashboard from '@/pages/Dashboard';
 import Testimonials from '@/pages/Testimonials';
 import NotFound from '@/pages/NotFound';
+import Privacy from '@/pages/Privacy';
+import Terms from '@/pages/Terms';
 import BeeBotPage from '@/pages/BeeBotPage';
 import Quizzes from '@/pages/Quizzes';
 import WorkshopDetails from '@/pages/workshops';
@@ -130,6 +132,8 @@ function App() {
                 <Route path="/courses/ai-machine-learning" element={<AiMachineLearning />} />
                 <Route path="/courses/ai-assisted-web-dev" element={<AiAssistedWebDev />} />
                 
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/terms" element={<Terms />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
               <Toaster />
