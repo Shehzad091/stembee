@@ -243,3 +243,41 @@ describe("admin-invite-user", () => {
     expect(profile.data).toEqual({ full_name: "New Teacher", email: invite.email });
   });
 });
+
+describe("notify: course access on STEMbee Learn", () => {
+  it("emails the parent when they request a course, with payment instructions, and again when it is unlocked", async () => {
+    const child = (await parent.client.rpc("add_child", { p_full_name: "Hamza Ali" })).data as { id: string };
+    const course = await service()
+      .from("courses")
+      .insert({ slug: `learn-${tag}`, title: "Scratch at Home", is_published: true, is_self_paced: true, access_instructions: "Pay Rs 3,000 by JazzCash." })
+      .select("id")
+      .single();
+    cleanup.push(async () => {
+      await service().from("courses").delete().eq("id", course.data!.id);
+      await service().from("students").delete().eq("id", child.id);
+    });
+
+    const request = await parent.client.rpc("request_course_access", { p_student_id: child.id, p_course_id: course.data!.id });
+    const id = (request.data as { id: string }).id;
+
+    const early = await callFunction("notify", { kind: "access_approved", id });
+    expect(early.body).toEqual({ sent: false, reason: "Nothing to send" });
+
+    const asked = await callFunction("notify", { kind: "access_requested", id });
+    expect(asked.body).toEqual({ sent: true });
+    expect(outbox[0].to).toEqual([parent.email]);
+    expect(outbox[0].subject).toBe("We received your request: Scratch at Home");
+    expect(outbox[0].text).toContain("How to pay: Pay Rs 3,000 by JazzCash.");
+    expect(outbox[0].text).toContain(`/courses/learn-${tag}`);
+
+    outbox.length = 0;
+    await admin.client.from("course_access").update({ status: "active" }).eq("id", id);
+    const unlocked = await callFunction("notify", { kind: "access_approved", id });
+    expect(unlocked.body).toEqual({ sent: true });
+    expect(outbox[0].subject).toBe("Scratch at Home is unlocked for Hamza");
+    expect(outbox[0].text).toContain("Start learning:");
+
+    const again = await callFunction("notify", { kind: "access_approved", id });
+    expect(again.body).toEqual({ sent: false, reason: "Nothing to send" });
+  });
+});

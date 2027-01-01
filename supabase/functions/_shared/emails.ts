@@ -160,3 +160,34 @@ export const enrollmentEmail = (enrollment: {
     ),
   };
 };
+
+export const courseAccessEmail = (access: {
+  parent_name: string;
+  student_name: string;
+  course_title: string;
+  course_url: string;
+  event: "requested" | "approved";
+  instructions: string | null;
+}): Email => {
+  const approved = access.event === "approved";
+  const lines: Line[] = [
+    { label: "Student", value: access.student_name },
+    { label: "Course", value: access.course_title },
+  ];
+  if (!approved && access.instructions) lines.push({ label: "How to pay", value: access.instructions });
+  lines.push({ label: approved ? "Start learning" : "Course page", value: access.course_url, href: access.course_url });
+
+  return {
+    subject: approved
+      ? `${access.course_title} is unlocked for ${access.student_name.split(" ")[0] || "your child"}`
+      : `We received your request: ${access.course_title}`,
+    ...layout(
+      greet(access.parent_name),
+      approved
+        ? "Good news: the course is now unlocked. Your child can start learning straight away on STEMbee Learn."
+        : "Thank you for your request. We will unlock the course as soon as your payment is confirmed.",
+      lines,
+      "Happy learning from the STEMbee team.",
+    ),
+  };
+};

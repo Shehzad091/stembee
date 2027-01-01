@@ -224,3 +224,17 @@ describe("lesson progress", () => {
     expect(insert.error).not.toBeNull();
   });
 });
+
+describe("unlocking a course directly", () => {
+  it("lets an admin unlock a course for a child who never asked, and refuses anyone else", async () => {
+    const other = ((await must(parentB.client.rpc("add_child", { p_full_name: "Child C" }))) as { id: string }).id;
+    const asParent = await parentB.client.rpc("admin_grant_course_access", { p_student_id: other, p_course_id: courseId });
+    expect(asParent.error).not.toBeNull();
+
+    const asAdmin = await admin.client.rpc("admin_grant_course_access", { p_student_id: other, p_course_id: courseId });
+    expect(asAdmin.error).toBeNull();
+    expect((asAdmin.data as { status: string }).status).toBe("active");
+    expect(await contentAs(parentB.client, lockedLesson)).toEqual([{ youtube_video_id: "bbbbbbbbbbb" }]);
+    await service().from("students").delete().eq("id", other);
+  });
+});

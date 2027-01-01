@@ -11,6 +11,9 @@ const links = [
   { to: "/admin/batches", label: "Batches" },
   { to: "/admin/workshops", label: "Workshops" },
   { to: "/admin/trials", label: "Trial bookings" },
+  { to: "/admin/learn", label: "Learn courses", end: true },
+  { to: "/admin/learn/access", label: "Learn access" },
+  { to: "/admin/learn/projects", label: "Learn projects" },
 ];
 
 const AdminLayout = () => (

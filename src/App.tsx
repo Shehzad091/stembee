@@ -55,6 +55,10 @@ import AdminCourses from '@/pages/admin/AdminCourses';
 import AdminBatches from '@/pages/admin/AdminBatches';
 import AdminWorkshops from '@/pages/admin/AdminWorkshops';
 import AdminTrials from '@/pages/admin/AdminTrials';
+import AdminLearn from '@/pages/admin/AdminLearn';
+import AdminLearnCourse from '@/pages/admin/AdminLearnCourse';
+import AdminLearnAccess from '@/pages/admin/AdminLearnAccess';
+import AdminLearnProjects from '@/pages/admin/AdminLearnProjects';
 const queryClient = new QueryClient();
 
 function App() {
@@ -119,6 +123,10 @@ function App() {
                   <Route path="batches" element={<AdminBatches />} />
                   <Route path="workshops" element={<AdminWorkshops />} />
                   <Route path="trials" element={<AdminTrials />} />
+                  <Route path="learn" element={<AdminLearn />} />
+                  <Route path="learn/access" element={<AdminLearnAccess />} />
+                  <Route path="learn/projects" element={<AdminLearnProjects />} />
+                  <Route path="learn/:courseId" element={<AdminLearnCourse />} />
                 </Route>
 
                 {/* Course Routes */}

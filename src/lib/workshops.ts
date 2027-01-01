@@ -104,7 +104,13 @@ export const registerForWorkshop = async (input: WorkshopRegistrationInput): Pro
   return result;
 };
 
-export type NotificationKind = "trial_booking" | "workshop_registration" | "enrollment_requested" | "enrollment_activated";
+export type NotificationKind =
+  | "trial_booking"
+  | "workshop_registration"
+  | "enrollment_requested"
+  | "enrollment_activated"
+  | "access_requested"
+  | "access_approved";
 
 /** Asks the server to send the confirmation email for a record. Never throws. */
 export const sendNotification = async (kind: NotificationKind, id: string) => {

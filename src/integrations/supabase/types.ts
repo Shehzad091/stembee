@@ -593,6 +593,26 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"admin_grant_course_access":
+{ Args: { "p_course_id": string,"p_student_id": string }; Returns: {
+              "approval_notified_at": string | null,
+"course_id": string,
+"decided_at": string | null,
+"decided_by": string | null,
+"id": string,
+"note": string | null,
+"request_notified_at": string | null,
+"requested_at": string,
+"requested_by": string | null,
+"status": Database["public"]['Enums']["access_status"],
+"student_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "course_access"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "book_trial":
 { Args: { "p_child_grade"?: string,"p_email": string,"p_parent_name": string,"p_phone": string,"p_slot_start": string,"p_time_zone"?: string }; Returns: Json
                            },

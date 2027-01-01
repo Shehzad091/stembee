@@ -8,9 +8,22 @@
 // calling again does nothing.
 import { db } from "../_shared/supabase.ts";
 import { corsHeaders, isUuid, json } from "../_shared/http.ts";
-import { type Email, enrollmentEmail, trialBookingEmail, workshopRegistrationEmail } from "../_shared/emails.ts";
+import {
+  courseAccessEmail,
+  type Email,
+  enrollmentEmail,
+  trialBookingEmail,
+  workshopRegistrationEmail,
+} from "../_shared/emails.ts";
 
-const KINDS = ["trial_booking", "workshop_registration", "enrollment_requested", "enrollment_activated"] as const;
+const KINDS = [
+  "trial_booking",
+  "workshop_registration",
+  "enrollment_requested",
+  "enrollment_activated",
+  "access_requested",
+  "access_approved",
+] as const;
 type Kind = (typeof KINDS)[number];
 
 const env = (name: string) => Deno.env.get(name) ?? "";
@@ -61,6 +74,32 @@ const build = async (kind: Kind, id: string): Promise<Claim> => {
         workshop_title: workshop?.title ?? "STEMbee workshop",
         workshop_starts_at: workshop?.starts_at ?? row.created_at,
         workshop_time_zone: env("DEFAULT_TIME_ZONE") || "Asia/Karachi",
+      }),
+    };
+  }
+
+  if (kind === "access_requested" || kind === "access_approved") {
+    const approved = kind === "access_approved";
+    const column = approved ? "approval_notified_at" : "request_notified_at";
+    const row = await claim("course_access", column, id, approved ? { status: "eq.active" } : {});
+    if (!row) return null;
+    const [student, course, parent] = await Promise.all([
+      db.selectOne("students", { id: `eq.${row.student_id}` }, "full_name"),
+      db.selectOne("courses", { id: `eq.${row.course_id}` }, "title,slug,access_instructions"),
+      row.requested_by ? db.selectOne("profiles", { id: `eq.${row.requested_by}` }, "full_name,email") : null,
+    ]);
+    const learnUrl = env("LEARN_URL") || "https://learn.thestembee.com";
+    return {
+      table: "course_access",
+      column,
+      to: parent?.email ?? "",
+      email: courseAccessEmail({
+        parent_name: parent?.full_name ?? "",
+        student_name: student?.full_name ?? "",
+        course_title: course?.title ?? "STEMbee course",
+        course_url: `${learnUrl}/courses/${course?.slug ?? ""}`,
+        event: approved ? "approved" : "requested",
+        instructions: course?.access_instructions ?? null,
       }),
     };
   }
