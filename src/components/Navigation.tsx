@@ -63,7 +63,7 @@ const Navigation = () => {
         </Link>
 
         {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center space-x-8">
+        <div className="hidden xl:flex items-center space-x-5 2xl:space-x-8 whitespace-nowrap ml-6">
           {navLinks.map((link) => (
             <Link
               key={link.path}
@@ -122,7 +122,7 @@ const Navigation = () => {
         </div>
 
         {/* Desktop Actions */}
-        <div className="hidden md:flex items-center space-x-4">
+        <div className="hidden xl:flex items-center space-x-3 whitespace-nowrap">
           <Button
             variant="ghost"
             size="icon"
@@ -198,7 +198,7 @@ const Navigation = () => {
         </div>
 
         {/* Mobile Menu Button */}
-        <div className="md:hidden flex items-center space-x-2">
+        <div className="xl:hidden flex items-center space-x-2">
           <Button
             variant="ghost"
             size="icon"
@@ -219,7 +219,7 @@ const Navigation = () => {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="md:hidden bg-background border-t border-border shadow-lg">
+        <div className="xl:hidden bg-background border-t border-border shadow-lg">
           <div className="px-4 py-4 space-y-4">
             {navLinks.map((link) => (
               <Link
