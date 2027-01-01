@@ -32,3 +32,19 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./dist/
           server-dir: /
+      # learn.thestembee.com: built from the same code, uploaded to the
+      # subdomain's own folder. The upload runs only once the repository
+      # variable LEARN_SERVER_DIR is set to that folder, as seen from the FTP
+      # account (for example /learn/ or /learn.thestembee.com/).
+      - name: Build Learn Site
+        run: npm run build:learn
+
+      - name: Upload Learn Site
+        if: ${{ vars.LEARN_SERVER_DIR != '' }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./dist-learn/
+          server-dir: ${{ vars.LEARN_SERVER_DIR }}

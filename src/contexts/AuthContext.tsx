@@ -35,7 +35,8 @@ interface AuthContextType {
     password: string,
     fullName: string,
   ) => Promise<{ error: AuthError | null; needsEmailConfirmation: boolean }>;
-  signInWithGoogle: () => Promise<void>;
+  /** `redirectTo` is where to land after Google; defaults to this site's home page. */
+  signInWithGoogle: (redirectTo?: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<{ error: AuthError | null }>;
   updatePassword: (password: string) => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<{ error: AuthError | null }>;
@@ -135,11 +136,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { error, needsEmailConfirmation: !error && !data.session };
   };
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = async (redirectTo?: string) => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}`,
+        redirectTo: redirectTo ?? `${window.location.origin}`,
       },
     });
     if (error) console.error('Google login error:', error.message);

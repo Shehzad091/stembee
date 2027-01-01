@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { goToReturnUrl, safeReturnUrl } from "@/lib/returnTo";
 import { GOOGLE_SIGN_IN_ENABLED, useAuth } from "@/contexts/AuthContext";
 import { Mail, Lock, ArrowRight, Quote } from "lucide-react";
 import Navigation from "@/components/Navigation";
@@ -23,6 +24,8 @@ const QUOTES = [
 
 const Login = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const next = searchParams.get("next");
   const { user, signIn, signInWithGoogle } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -33,9 +36,9 @@ const Login = () => {
   // Auto redirect if already logged in
   useEffect(() => {
     if (user) {
-      navigate("/dashboard", { replace: true });
+      goToReturnUrl(next, () => navigate("/dashboard", { replace: true }));
     }
-  }, [user, navigate]);
+  }, [user, navigate, next]);
 
   // Handle Quote Slider Auto-Play
   useEffect(() => {
@@ -58,7 +61,7 @@ const Login = () => {
       return;
     }
 
-    navigate("/dashboard", { replace: true });
+    goToReturnUrl(next, () => navigate("/dashboard", { replace: true }));
   };
 
   return (
@@ -149,7 +152,7 @@ const Login = () => {
               {/* Google Button */}
               <button
                 type="button"
-                onClick={signInWithGoogle}
+                onClick={() => signInWithGoogle(safeReturnUrl(next, window.location.origin) ?? undefined)}
                 className="w-full flex items-center justify-center px-4 py-3 border border-gray-300 shadow-sm rounded-xl text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-all"
               >
                 {/* Google SVG Icon */}

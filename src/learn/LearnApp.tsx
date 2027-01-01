@@ -1,0 +1,37 @@
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { ThemeProvider } from "@/contexts/ThemeContext";
+import { AuthProvider } from "@/contexts/AuthContext";
+import ScrollToTop from "@/components/ScrollToTop";
+import LearnLayout from "./LearnLayout";
+import { LearnerProvider } from "./LearnerContext";
+import LearnHome from "./pages/LearnHome";
+import CoursePage from "./pages/CoursePage";
+
+const queryClient = new QueryClient();
+
+/** learn.thestembee.com: self-paced courses for kids. */
+const LearnApp = () => (
+  <QueryClientProvider client={queryClient}>
+    <ThemeProvider>
+      <AuthProvider>
+        <LearnerProvider>
+          <BrowserRouter>
+            <ScrollToTop />
+            <LearnLayout>
+              <Routes>
+                <Route path="/" element={<LearnHome />} />
+                <Route path="/courses/:slug" element={<CoursePage />} />
+                <Route path="*" element={<LearnHome />} />
+              </Routes>
+            </LearnLayout>
+            <Toaster />
+          </BrowserRouter>
+        </LearnerProvider>
+      </AuthProvider>
+    </ThemeProvider>
+  </QueryClientProvider>
+);
+
+export default LearnApp;

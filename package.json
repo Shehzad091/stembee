@@ -16,7 +16,9 @@
     "db:start": "supabase start -x studio,storage-api,imgproxy,realtime,logflare,vector,postgres-meta,supavisor",
     "db:reset": "supabase db reset",
     "db:stop": "supabase stop",
-    "db:types": "supabase gen types typescript > src/integrations/supabase/types.ts"
+    "db:types": "supabase gen types typescript > src/integrations/supabase/types.ts",
+    "dev:learn": "vite --config vite.learn.config.ts",
+    "build:learn": "vite build --config vite.learn.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

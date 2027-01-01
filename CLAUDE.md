@@ -12,6 +12,8 @@ Marketing site and student record system for STEMbee (kids' coding/robotics scho
 npm install --legacy-peer-deps   # the flag CI uses
 npm run dev                      # Vite dev server on port 8080
 npm run build                    # production build to dist/
+npm run dev:learn                # learn.thestembee.com dev server on port 8081
+npm run build:learn              # learn site build to dist-learn/
 npm run lint                     # eslint (only *.ts / *.tsx are linted)
 npm run typecheck                # tsc over src/
 npm run db:start                 # local Supabase stack in Docker (start dockerd first if it is not running)
@@ -53,6 +55,10 @@ Because the host is static, SPA routing depends on rewrite files: `public/.htacc
 - Pages are large, self-contained files with content hardcoded inline (course pages in `src/pages/courses/`, blog posts, testimonials, workshops). There is no CMS; content edits are code edits.
 - `src/components/ui/` is generated shadcn-ui (config in `components.json`). Import with the `@/` alias, which maps to `src/`.
 - Design tokens are HSL CSS variables in `src/index.css` (brand tokens plus shadcn semantic tokens, with a `.dark` variant), surfaced through `tailwind.config.ts`. Dark mode is class-based and toggled by `src/contexts/ThemeContext.tsx` (persisted in `localStorage`).
+
+### Learn site (learn.thestembee.com)
+
+A second site built from the same code: entry `learn/index.html` → `learn/entry.tsx` → `src/learn/` (pages, layout, `LearnerContext` for the chosen child), data in `src/lib/learn.ts`, build config `vite.learn.config.ts` (root `learn/`, own small `learn/public/`). `LMS_PLAN.md` is the plan. Course outlines are public; lesson content (`lesson_content`: YouTube id, notes) is readable only for families whose child has active `course_access`, or for free previews. Access is requested with `request_course_access` and approved by an admin; progress goes through `record_lesson_progress`. The sign-in session is kept in cookies on `.thestembee.com` (`src/integrations/supabase/authStorage.ts`), so one login covers both sites; elsewhere it stays in localStorage. The learn site sends people to the main site's `/login?next=...`, which only returns to `*.thestembee.com` (`src/lib/returnTo.ts`). The deploy workflow uploads `dist-learn/` only when the repository variable `LEARN_SERVER_DIR` is set.
 
 ### Dashboards
 

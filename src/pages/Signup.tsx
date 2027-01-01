@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { goToReturnUrl, safeReturnUrl } from "@/lib/returnTo";
 import { GOOGLE_SIGN_IN_ENABLED, useAuth } from "@/contexts/AuthContext";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
@@ -12,6 +13,8 @@ const MIN_PASSWORD_LENGTH = 8;
 export default function Signup() {
   const { user, signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const next = searchParams.get("next");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,8 +23,8 @@ export default function Signup() {
   const [confirmationSentTo, setConfirmationSentTo] = useState("");
 
   useEffect(() => {
-    if (user) navigate("/dashboard", { replace: true });
-  }, [user, navigate]);
+    if (user) goToReturnUrl(next, () => navigate("/dashboard", { replace: true }));
+  }, [user, navigate, next]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +44,7 @@ export default function Signup() {
     } else if (needsEmailConfirmation) {
       setConfirmationSentTo(email);
     } else {
-      navigate("/dashboard", { replace: true });
+      goToReturnUrl(next, () => navigate("/dashboard", { replace: true }));
     }
   };
 
@@ -109,7 +112,7 @@ export default function Signup() {
                   {submitting ? "Creating account..." : "Create account"}
                 </Button>
                 {GOOGLE_SIGN_IN_ENABLED && (
-                  <Button type="button" variant="outline" className="w-full" onClick={signInWithGoogle}>
+                  <Button type="button" variant="outline" className="w-full" onClick={() => signInWithGoogle(safeReturnUrl(next, window.location.origin) ?? undefined)}>
                     Continue with Google
                   </Button>
                 )}

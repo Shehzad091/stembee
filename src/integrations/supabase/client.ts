@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
+import { authStorage } from './authStorage';
 
 // The publishable key is safe to ship: row-level security decides what it can do.
 // Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local to point
@@ -18,7 +19,8 @@ const SUPABASE_PUBLISHABLE_KEY =
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    storage: localStorage,
+    // Shared between thestembee.com and learn.thestembee.com; localStorage elsewhere.
+    storage: authStorage ?? localStorage,
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
