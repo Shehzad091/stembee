@@ -20,7 +20,7 @@ export const AccessBadge = ({ status }: { status: AccessRow["status"] | undefine
   return <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600"><Lock className="h-3.5 w-3.5" />Locked</span>;
 };
 
-const CourseCard = ({ course, status }: { course: CatalogCourse; status?: AccessRow["status"] }) => (
+const CourseCard = ({ course, status, percent }: { course: CatalogCourse; status?: AccessRow["status"]; percent?: number }) => (
   <Link
     to={`/courses/${course.slug}`}
     className="group flex flex-col overflow-hidden rounded-3xl border-2 border-transparent bg-white shadow-md transition hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl"
@@ -40,6 +40,14 @@ const CourseCard = ({ course, status }: { course: CatalogCourse; status?: Access
       <h3 className="text-lg font-extrabold leading-snug">{course.title}</h3>
       {(course.summary ?? course.description) && (
         <p className="line-clamp-2 text-sm text-slate-600">{course.summary ?? course.description}</p>
+      )}
+      {percent !== undefined && (
+        <div className="pt-1">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-orange-100" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${percent}% complete`}>
+            <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-yellow-400" style={{ width: `${percent}%` }} />
+          </div>
+          <p className="mt-1 text-xs font-bold text-orange-700">{percent}% complete</p>
+        </div>
       )}
       <p className="mt-auto pt-2 text-xs font-semibold text-slate-500">
         {course.lessonCount} {course.lessonCount === 1 ? "lesson" : "lessons"} · {course.language_label}

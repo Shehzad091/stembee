@@ -293,3 +293,56 @@ export const saveSessionDetails = async (sessionId: string, input: { topic: stri
       .eq("id", sessionId)
       .select(),
   );
+
+// ---- STEMbee Learn (self-paced) progress for the parent dashboard -----------
+
+export type LearnCourseSummary = {
+  course_id: string;
+  title: string;
+  slug: string;
+  status: "pending" | "active" | "revoked";
+  completed: number;
+  total: number;
+  certificate_code: string | null;
+};
+
+/** Each child's self-paced courses on STEMbee Learn, with how far they have got. */
+export const fetchLearnSummary = async (studentIds: string[]): Promise<Map<string, LearnCourseSummary[]>> => {
+  const byStudent = new Map<string, LearnCourseSummary[]>();
+  if (studentIds.length === 0) return byStudent;
+
+  const [access, progress, completions] = await Promise.all([
+    supabase
+      .from("course_access")
+      .select("student_id, course_id, status, courses(title, slug, course_modules(lessons(id)))")
+      .in("student_id", studentIds)
+      .neq("status", "revoked"),
+    supabase.from("lesson_progress").select("student_id, lesson_id").in("student_id", studentIds).eq("status", "completed"),
+    supabase.from("course_completions").select("student_id, course_id, certificate_code").in("student_id", studentIds),
+  ]);
+
+  const done = new Set(must(progress).map((p) => `${p.student_id}:${p.lesson_id}`));
+  const certs = new Map(must(completions).map((c) => [`${c.student_id}:${c.course_id}`, c.certificate_code]));
+  type AccessRow = {
+    student_id: string;
+    course_id: string;
+    status: LearnCourseSummary["status"];
+    courses: { title: string; slug: string; course_modules: { lessons: { id: string }[] }[] } | null;
+  };
+
+  for (const row of must(access) as AccessRow[]) {
+    if (!row.courses) continue;
+    const lessonIds = row.courses.course_modules.flatMap((m) => m.lessons.map((l) => l.id));
+    const summary: LearnCourseSummary = {
+      course_id: row.course_id,
+      title: row.courses.title,
+      slug: row.courses.slug,
+      status: row.status,
+      completed: lessonIds.filter((id) => done.has(`${row.student_id}:${id}`)).length,
+      total: lessonIds.length,
+      certificate_code: certs.get(`${row.student_id}:${row.course_id}`) ?? null,
+    };
+    byStudent.set(row.student_id, [...(byStudent.get(row.student_id) ?? []), summary]);
+  }
+  return byStudent;
+};

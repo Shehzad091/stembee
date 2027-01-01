@@ -18,9 +18,12 @@ import {
   requestEnrollment,
   saveProfile,
   updateChild,
+  fetchLearnSummary,
   type ChildOverview,
+  type LearnCourseSummary,
   type Profile,
 } from "@/lib/dashboard";
+import { Progress as ProgressBar } from "@/components/ui/progress";
 import { CourseProgress, EmptyState, ErrorNote, formatWhen, Loading, Section, UpcomingClasses, WorkshopList } from "./shared";
 
 type DialogState =
@@ -182,6 +185,42 @@ const EnrollForm = ({ child, userId, onDone }: { child: ChildOverview; userId: s
   );
 };
 
+const LEARN_URL = (import.meta.env.VITE_LEARN_SITE_URL as string | undefined) ?? "https://learn.thestembee.com";
+
+/** Self-paced courses on STEMbee Learn for one child. */
+const LearnProgress = ({ courses }: { courses: LearnCourseSummary[] }) => (
+  <div className="mt-4 rounded-lg bg-amber-50/60 p-4" data-testid="learn-progress">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="font-semibold">STEMbee Learn (at home)</p>
+      <a href={LEARN_URL} className="text-sm font-semibold text-primary hover:underline">Open STEMbee Learn</a>
+    </div>
+    {courses.length === 0 ? (
+      <p className="mt-1 text-sm text-muted-foreground">No self-paced courses yet. Browse them on STEMbee Learn.</p>
+    ) : (
+      <ul className="mt-2 space-y-2">
+        {courses.map((c) => {
+          const percent = c.total ? Math.round((c.completed / c.total) * 100) : 0;
+          return (
+            <li key={c.course_id} className="text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <a href={`${LEARN_URL}/courses/${c.slug}`} className="font-medium hover:underline">{c.title}</a>
+                <span className="text-muted-foreground">
+                  {c.status === "pending"
+                    ? "Waiting for approval"
+                    : c.certificate_code
+                      ? "Completed 🎓"
+                      : `${c.completed} of ${c.total} lessons`}
+                </span>
+              </div>
+              {c.status === "active" && <ProgressBar value={percent} className="mt-1 h-1.5" aria-label={`${c.title}: ${percent}% complete`} />}
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </div>
+);
+
 const ParentDashboard = () => {
   const { user } = useAuth();
   const userId = user!.id;
@@ -191,6 +230,12 @@ const ParentDashboard = () => {
 
   const profileQuery = useQuery({ queryKey: ["dashboard", "profile", userId], queryFn: () => fetchProfile(userId) });
   const { data, isLoading, error } = useQuery({ queryKey: ["dashboard", "parent", userId], queryFn: () => fetchParentDashboard(userId) });
+  const childIds = (data?.children ?? []).map((child) => child.id);
+  const learn = useQuery({
+    queryKey: ["dashboard", "learn", childIds.join(",")],
+    queryFn: () => fetchLearnSummary(childIds),
+    enabled: childIds.length > 0,
+  });
 
   if (isLoading || profileQuery.isLoading) return <Loading label="Loading your dashboard" />;
   if (error || !data) return <ErrorNote error={error} />;
@@ -295,6 +340,7 @@ const ParentDashboard = () => {
                         ))
                       )}
                     </div>
+                                      <LearnProgress courses={learn.data?.get(child.id) ?? []} />
                   </article>
                 ))}
               </div>

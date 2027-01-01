@@ -1,27 +1,48 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, FileText, HelpCircle, LoaderCircle, Lock, PlayCircle, Wrench } from "lucide-react";
+import { ArrowLeft, Award, CheckCircle2, FileText, HelpCircle, LoaderCircle, Lock, PlayCircle, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchAccess, fetchCourseOutline, requestCourseAccess, signInUrl, type OutlineLesson } from "@/lib/learn";
+import {
+  courseProgress,
+  fetchAccess,
+  fetchCompletions,
+  fetchCourseOutline,
+  fetchProgress,
+  nextLesson,
+  requestCourseAccess,
+  signInUrl,
+  type OutlineLesson,
+} from "@/lib/learn";
+import { Progress } from "@/components/ui/progress";
 import { AccessBadge } from "../CourseCard";
 import { useLearner } from "../LearnerContext";
 
 const KIND_ICON = { video: PlayCircle, reading: FileText, quiz: HelpCircle, project: Wrench } as const;
 
-const LessonRow = ({ lesson, unlocked }: { lesson: OutlineLesson; unlocked: boolean }) => {
-  const Icon = KIND_ICON[lesson.kind];
+const LessonRow = ({ lesson, unlocked, done, href }: { lesson: OutlineLesson; unlocked: boolean; done: boolean; href: string | null }) => {
+  const Icon = done ? CheckCircle2 : KIND_ICON[lesson.kind];
   const open = unlocked || lesson.is_preview;
-  return (
-    <li className="flex items-center gap-3 px-4 py-3">
-      <Icon className={`h-5 w-5 shrink-0 ${open ? "text-orange-500" : "text-slate-300"}`} aria-hidden="true" />
+  const body = (
+    <>
+      <Icon className={`h-5 w-5 shrink-0 ${done ? "text-green-600" : open ? "text-orange-500" : "text-slate-300"}`} aria-hidden="true" />
       <span className={`flex-1 font-medium ${open ? "" : "text-slate-400"}`}>{lesson.title}</span>
+      {done && <span className="sr-only">(done)</span>}
       {lesson.is_preview && !unlocked && (
         <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800">Free preview</span>
       )}
       {lesson.duration_minutes && <span className="text-xs text-slate-500">{lesson.duration_minutes} min</span>}
       {!open && <Lock className="h-4 w-4 text-slate-300" aria-label="Locked" />}
+    </>
+  );
+  return (
+    <li>
+      {open && href ? (
+        <Link to={href} className="flex items-center gap-3 px-4 py-3 transition hover:bg-orange-50">{body}</Link>
+      ) : (
+        <div className="flex items-center gap-3 px-4 py-3">{body}</div>
+      )}
     </li>
   );
 };
@@ -38,6 +59,16 @@ const CoursePage = () => {
   const access = useQuery({
     queryKey: ["learn", "access", current?.id ?? null],
     queryFn: () => fetchAccess(current!.id),
+    enabled: Boolean(current),
+  });
+  const progress = useQuery({
+    queryKey: ["learn", "progress", current?.id ?? null],
+    queryFn: () => fetchProgress(current!.id),
+    enabled: Boolean(current),
+  });
+  const completions = useQuery({
+    queryKey: ["learn", "completions", current?.id ?? null],
+    queryFn: () => fetchCompletions(current!.id),
     enabled: Boolean(current),
   });
 
@@ -62,6 +93,10 @@ const CoursePage = () => {
   const status = access.data?.find((row) => row.course_id === course.id)?.status;
   const unlocked = status === "active";
   const lessonCount = course.modules.reduce((sum, module) => sum + module.lessons.length, 0);
+  const stats = courseProgress(course, progress.data ?? []);
+  const upNext = nextLesson(course, progress.data ?? []);
+  const certificate = completions.data?.find((c) => c.course_id === course.id);
+  const lessonHref = (lessonId: string) => (user && current ? `/courses/${course.slug}/lessons/${lessonId}` : null);
 
   const request = async () => {
     if (!current) return;
@@ -107,7 +142,7 @@ const CoursePage = () => {
                 </h2>
                 <ul className="divide-y divide-slate-100">
                   {module.lessons.map((lesson) => (
-                    <LessonRow key={lesson.id} lesson={lesson} unlocked={unlocked} />
+                    <LessonRow key={lesson.id} lesson={lesson} unlocked={unlocked} done={stats.done.has(lesson.id)} href={lessonHref(lesson.id)} />
                   ))}
                 </ul>
               </section>
@@ -133,10 +168,21 @@ const CoursePage = () => {
               </Button>
             </>
           ) : unlocked ? (
-            <div className="text-center">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-green-600" aria-hidden="true" />
-              <h2 className="mt-2 text-lg font-extrabold">Unlocked for {current.full_name.split(" ")[0]}!</h2>
-              <p className="mt-2 text-sm text-slate-600">Every lesson in this course is open.</p>
+            <div>
+              <h2 className="text-lg font-extrabold">{current.full_name.split(" ")[0]}'s progress</h2>
+              <Progress value={stats.percent} className="mt-3 h-3" aria-label={`${stats.percent}% complete`} />
+              <p className="mt-2 text-sm font-semibold text-slate-600">
+                ⭐ {stats.completed} of {stats.total} lessons done ({stats.percent}%)
+              </p>
+              {certificate ? (
+                <Button asChild className="mt-4 w-full bg-green-600 font-bold hover:bg-green-700">
+                  <Link to={`/certificates/${certificate.certificate_code}`}><Award className="mr-2 h-4 w-4" />View certificate</Link>
+                </Button>
+              ) : upNext ? (
+                <Button asChild className="mt-4 w-full bg-orange-500 font-bold hover:bg-orange-600">
+                  <Link to={`/courses/${course.slug}/lessons/${upNext.id}`}>{stats.completed === 0 ? "Start the course" : "Continue"}</Link>
+                </Button>
+              ) : null}
             </div>
           ) : status === "pending" ? (
             <>

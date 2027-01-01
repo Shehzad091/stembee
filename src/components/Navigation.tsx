@@ -27,6 +27,8 @@ const Navigation = () => {
     { title: "AI-Assisted Web Development", path: "/courses/ai-assisted-web-dev", icon: "🌐" }
   ];
 
+  const LEARN_SITE_URL = (import.meta.env.VITE_LEARN_SITE_URL as string | undefined) ?? 'https://learn.thestembee.com';
+
   const navLinks = [
     { name: 'Home', path: '/' },
     { name: 'About Us', path: '/about-us' },
@@ -75,6 +77,9 @@ const Navigation = () => {
               {link.name}
             </Link>
           ))}
+          <a href={LEARN_SITE_URL} className="transition-colors hover:scale-105 transform text-foreground hover:text-orange-600">
+            Learn
+          </a>
           
           {/* Courses Dropdown */}
           <div className="relative group">
@@ -230,6 +235,9 @@ const Navigation = () => {
                 {link.name}
               </Link>
             ))}
+            <a href={LEARN_SITE_URL} className="block transition-colors text-foreground hover:text-orange-600">
+              Learn
+            </a>
             
             {/* Mobile Courses */}
             <div>

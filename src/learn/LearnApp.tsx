@@ -8,6 +8,8 @@ import LearnLayout from "./LearnLayout";
 import { LearnerProvider } from "./LearnerContext";
 import LearnHome from "./pages/LearnHome";
 import CoursePage from "./pages/CoursePage";
+import LessonPage from "./pages/LessonPage";
+import CertificatePage from "./pages/CertificatePage";
 
 const queryClient = new QueryClient();
 
@@ -23,6 +25,8 @@ const LearnApp = () => (
               <Routes>
                 <Route path="/" element={<LearnHome />} />
                 <Route path="/courses/:slug" element={<CoursePage />} />
+                <Route path="/courses/:slug/lessons/:lessonId" element={<LessonPage />} />
+                <Route path="/certificates/:code" element={<CertificatePage />} />
                 <Route path="*" element={<LearnHome />} />
               </Routes>
             </LearnLayout>
